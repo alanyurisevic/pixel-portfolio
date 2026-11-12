@@ -1,0 +1,59 @@
+/* The single home for every DOM colour, font and size (DESIGN-MAP.md).
+   Canvas colours live in each scene file's palette instead. */
+:root {
+  --font-pixel: 'Press Start 2P', monospace;
+  --font-body: 'VT323', monospace;
+  --fs-body: 22px;
+  --fs-ui: 10px;
+  --fs-h2: clamp(14px, 2.4vw, 20px);
+  --fs-display: clamp(24px, 6vw, 56px);
+
+  --ink: #f4f1e8;
+  --night: #05060f;
+  --accent: #ffd23f;
+  --shadow: #000;
+  --gutter: 16px;
+  --section-h: 170vh;
+
+  /* Theme-overridable panel tokens */
+  --panel-bg: #11131f;
+  --panel-border: #f4f1e8;
+  --panel-ink: #f4f1e8;
+  --panel-muted: #b9bdd0;
+  --panel-link: #ffd23f;
+  --panel-link-visited: #ffb36b;
+  --chip-bg: #22263a;
+  --chip-ink: #f4f1e8;
+
+  --switcher-bg: #11131f;
+  --switcher-muted: #9aa0b8;
+}
+
+[data-theme='space'] {
+  --panel-bg: #050816;
+  --panel-border: #7cc4ff;
+  --panel-ink: #f4f1e8;
+  --panel-muted: #a9c7e8;
+  --panel-link: #ffd23f;
+  --panel-link-visited: #ffb36b;
+  --chip-bg: #0f1d3a;
+  --chip-ink: #c8e6ff;
+  --hud-ink: #7cc4ff;
+}
+
+[data-theme='quest'] {
+  --night: #1a2a1a;
+  --panel-bg: #f1e2b8;
+  --panel-border: #5a3a1e;
+  --panel-ink: #2a1a0c;
+  --panel-muted: #5a4024;
+  --panel-link: #7a1f12;
+  --panel-link-visited: #4a2a6a;
+  --chip-bg: #e0c98e;
+  --chip-ink: #2a1a0c;
+  --accent: #7a1f12;
+}
+
+@media (max-width: 480px) {
+  :root { --fs-body: 20px; --fs-ui: 9px; }
+}

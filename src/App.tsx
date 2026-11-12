@@ -1,0 +1,57 @@
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { ThemeSwitcher, THEMES, type ThemeId } from './components/ThemeSwitcher'
+
+const SpaceTheme = lazy(() => import('./themes/space/SpaceTheme'))
+const QuestTheme = lazy(() => import('./themes/quest/QuestTheme'))
+
+const POS_KEY = 'portfolio-pos'
+
+function readTheme(): ThemeId {
+  const fromUrl = new URLSearchParams(location.search).get('theme')
+  if (THEMES.some((t) => t.id === fromUrl)) return fromUrl as ThemeId
+  try {
+    const saved = localStorage.getItem('portfolio-theme')
+    if (THEMES.some((t) => t.id === saved)) return saved as ThemeId
+  } catch { /* storage blocked: fall through */ }
+  return 'space'
+}
+
+function readPos(): number {
+  try {
+    const v = parseFloat(sessionStorage.getItem(POS_KEY) ?? '')
+    return Number.isFinite(v) ? v : 0
+  } catch { return 0 }
+}
+
+export default function App() {
+  const [theme, setTheme] = useState<ThemeId>(readTheme)
+  // Exact story position, carried across theme switches and reloads (RT C4).
+  const pos = useRef(readPos())
+  const onPosChange = useCallback((p: number) => { pos.current = p }, [])
+
+  useEffect(() => {
+    history.scrollRestoration = 'manual'
+    const save = () => { try { sessionStorage.setItem(POS_KEY, String(pos.current)) } catch { /* ignore */ } }
+    window.addEventListener('pagehide', save)
+    return () => window.removeEventListener('pagehide', save)
+  }, [])
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    const url = new URL(location.href)
+    url.searchParams.set('theme', theme)
+    history.replaceState(null, '', url)
+    try { localStorage.setItem('portfolio-theme', theme) } catch { /* ignore */ }
+  }, [theme])
+
+  const props = { initialPos: pos.current, onPosChange }
+
+  return (
+    <>
+      <Suspense fallback={<div className="loading">LOADING…</div>}>
+        {theme === 'space' ? <SpaceTheme key="space" {...props} /> : <QuestTheme key="quest" {...props} />}
+      </Suspense>
+      <ThemeSwitcher current={theme} onChange={setTheme} />
+    </>
+  )
+}

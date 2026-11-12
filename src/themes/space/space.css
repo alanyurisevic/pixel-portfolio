@@ -1,0 +1,42 @@
+[data-theme='space'] .panel {
+  background-image: repeating-linear-gradient(0deg, rgba(124, 196, 255, 0.05) 0 1px, transparent 1px 3px);
+}
+[data-theme='space'] .panel h1,
+[data-theme='space'] .panel h2 { color: var(--hud-ink); text-shadow: 3px 3px 0 #0f1d3a; }
+[data-theme='space'] .card { background: #0a1228; }
+
+.hud {
+  position: fixed; top: 12px; left: var(--gutter); right: var(--gutter); z-index: 5;
+  display: flex; gap: 18px; align-items: center; flex-wrap: wrap;
+  font-family: var(--font-pixel); font-size: var(--fs-ui); color: var(--hud-ink);
+  pointer-events: none; text-shadow: 2px 2px 0 #000;
+}
+.hud__fuel { width: 120px; height: 10px; border: 2px solid var(--hud-ink); position: relative; }
+.hud__fuel > span { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+
+.star-map { position: fixed; right: var(--gutter); top: 50%; transform: translateY(-50%); z-index: 6; }
+.star-map ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.star-map button {
+  display: flex; align-items: center; gap: 8px; min-height: 36px;
+  font-family: var(--font-pixel); font-size: var(--fs-ui); color: var(--hud-ink);
+  background: rgba(5, 8, 22, 0.9); border: 2px solid var(--hud-ink); padding: 6px 10px; cursor: pointer;
+}
+.star-map button:hover { background: #0f1d3a; }
+.star-map button[aria-current='true'] { background: var(--hud-ink); color: #050816; }
+.star-map .nav__num { opacity: 0.7; }
+
+[data-theme='space'] .panel { margin-top: 40px; }
+
+/* Portrait: HUD trimmed, star map becomes a row under the HUD. */
+@media (max-aspect-ratio: 10/11) {
+  .hud { gap: 10px; }
+  .hud__fuel { width: 60px; }
+  .star-map { top: 34px; right: auto; left: var(--gutter); transform: none; }
+  .star-map ol { flex-direction: row; gap: 4px; }
+  .star-map .nav__label { display: none; }
+  .star-map button { min-width: 36px; justify-content: center; padding: 6px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .star-map .nav__label { display: none; }
+  .star-map ol { gap: 4px; }
+}
