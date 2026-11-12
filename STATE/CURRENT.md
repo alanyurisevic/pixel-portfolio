@@ -4,11 +4,11 @@
 
 ## Where we are
 
-Steps 1–4 are built and verified. Both prototypes run on `bun run dev` (http://localhost:5180, `?theme=space` / `?theme=quest`, switcher bottom-centre or keys 1/2). **Waiting on the owner for Step 5: pick the winner.**
+Steps 1–4 and 4b (interactive beats) are built and verified. Both prototypes run on `bun run dev` (http://localhost:5180, `?theme=space` / `?theme=quest`, switcher bottom-centre or keys 1/2). **Waiting on the owner for Step 5: pick the winner.**
 
 ## Active plan
 
-[PLANS/pixel-portfolio.md](../PLANS/pixel-portfolio.md) (v4)
+[PLANS/pixel-portfolio.md](../PLANS/pixel-portfolio.md) (v5)
 
 ## Verification results (2026-11-12, real Chrome, DPR 1.5)
 
@@ -21,6 +21,9 @@ Steps 1–4 are built and verified. Both prototypes run on `bun run dev` (http:/
 - D7: landmarks (header/nav/main), headings in order (no jumps), every section labelled, 5 narration lines, canvas `aria-hidden`, 10 tab stops in a sensible order. Reduced motion: 1 distinct frame out of 60 at 3 positions in both themes (22–60 without it). Contrast: 22/22 token pairs pass AA (lowest 7.12:1).
 
 ## Flagged (went with the default; review in a batch)
+
+- **Step 4b decisions I made (decide-alone / flag tier):** panels stay docked until +0.55 of a stop, then clear the stage for the next beat; the Skills panel in Space comes out of the cargo cube (the ship still docks at Glacia); the dragon fight ends with the dragon fleeing (not killed); Atlas → Glacia is the only battle, Ember → Atlas is a plain cruise. → alternatives: shorter docked time, a second battle, a defeated dragon.
+- **Render spikes:** Space has occasional ~10 ms single frames when a planet re-renders its spin (p95 stays 2.4–3.9 ms). → default: accepted; alternative: re-render spin in slices.
 
 - **Commit identity.** The first commit used the Windows git identity (work account + work email). For a personal portfolio you may want your personal identity; easy to rewrite before the first push. → default: left as is; alternative: set `user.email` in this repo and amend.
 - **D2 check sharpened.** "Every scroll position" was impossible by design (the next planet flies in from off-screen). The probe now checks within ±0.05 of each stop, needing ≥ 90% of the stop visible and none of it under the panel, nav or switcher. → alternative: a stricter window with less travel between stops.
@@ -41,3 +44,13 @@ Steps 1–4 are built and verified. Both prototypes run on `bun run dev` (http:/
 ## Next session: pick up here
 
 Owner scrolls both themes (desktop, plus phone via `bun run dev --host` with `?debug`) and picks the portfolio theme. Then Step 6.
+
+## Step 4b verification (2026-11-12)
+
+- `bun run check`: 28/28 unit tests (adds panel timing + quest beat timeline), types clean, build OK.
+- D2 + D6 + D10 at 7 sizes × 2 themes: 14/14. Each panel is docked at its stop (opacity 1, no transform), hidden 0.3 before, starts at its source point, ends docked within 2px, never doubles back > 20%.
+- D12: 39/39 scroll positions render identical frames from either direction, both themes.
+- D11: contact sheets of every beat, in `C:\Users\alany\AppData\Local\Temp\claude-chrome-screenshots-UScS4d\` (screenshot-1794521533984-3, -1794521553412-4, -1794521584574-5, -1794521660638-7, -1794521679291-8). Owner reviews at the checkpoint.
+- Keyboard: focusing a link inside a hidden panel travels to its stop and docks it.
+- Console: no errors across load, full scrub both directions, and theme switch.
+- Render: p95 0.5–3.9 ms; max single frame 11.4 ms (Space 1920×1080).

@@ -37,3 +37,25 @@ export function scrollForPos(pos: number, tops: number[], max: number): number {
 export function activeSection(pos: number, n: number): number {
   return Math.max(0, Math.min(n - 1, Math.floor(pos + 0.15)))
 }
+
+/** When a stop's panel emerges, sits docked, and leaves (story-position units). */
+export const PANEL_TIMING = { enterFrom: 0.14, enterTo: 0.02, exitFrom: 0.55, exitTo: 0.68, steps: 6 }
+
+export type PanelState = { phase: 'hidden' | 'enter' | 'docked' | 'exit'; p: number }
+
+/**
+ * Panel k's state at story position pos (n stops). Scroll-scrubbed: a pure
+ * function, so scrolling back plays it in reverse. The first panel is docked
+ * from the start; the last one never leaves. `p` is quantised into a few
+ * steps so the motion reads as pixel-art frames rather than a smooth tween.
+ */
+export function panelState(k: number, pos: number, n: number): PanelState {
+  const T = PANEL_TIMING
+  const q = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * T.steps) / T.steps
+  const a = k - T.enterFrom, b = k - T.enterTo
+  if (k > 0 && pos < a) return { phase: 'hidden', p: 0 }
+  if (k > 0 && pos < b) return { phase: 'enter', p: q((pos - a) / (b - a)) }
+  if (k === n - 1 || pos < k + T.exitFrom) return { phase: 'docked', p: 1 }
+  if (pos < k + T.exitTo) return { phase: 'exit', p: q((pos - (k + T.exitFrom)) / (T.exitTo - T.exitFrom)) }
+  return { phase: 'hidden', p: 0 }
+}

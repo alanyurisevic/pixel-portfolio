@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, type ReactNode, type MutableRefObject } fro
 import { SECTIONS, type SectionId } from '../content'
 import { PROBES, usePixelCanvas, useReducedMotionRef, useStory } from '../lib/hooks'
 import type { Scene } from '../lib/scene'
-import { storyPos } from '../lib/story'
+import { panelState, storyPos } from '../lib/story'
 import type { ThemeProps } from '../themes/types'
 import { SectionContent } from './Content'
 
@@ -25,23 +25,70 @@ export function Journey({ createScene, narration, stopLabels, navLabel, navClass
   const reduced = useReducedMotionRef()
   const { sections, story, active, goTo } = useStory(SECTIONS.length, initialPos, onPosChange)
   const input = useRef({ pos: 0, reduced: false })
+  const panels = useRef<(HTMLDivElement | null)[]>([])
+  const docks = useRef<{ x: number; y: number }[]>([])
+  const applied = useRef<string[]>([])
+
+  /** Place every panel for this story position: hidden, bursting out of its source, docked, or leaving. */
+  const placePanels = (pos: number) => {
+    const m = metrics.current
+    const css = m.scale / m.dpr
+    panels.current.forEach((el, k) => {
+      if (!el || !docks.current[k]) return
+      const st = panelState(k, pos, SECTIONS.length)
+      const src = scene.sourcePoint(k)
+      const d = docks.current[k]
+      const dx = src ? src.x * css - d.x : 0, dy = src ? src.y * css - d.y : 0
+      let opacity = 1, transform = 'none'
+      if (st.phase === 'hidden') {
+        opacity = 0
+        transform = `translate(${dx}px, ${dy}px) scale(0.06)`
+      } else if (st.phase === 'enter') {
+        opacity = Math.min(1, 0.35 + st.p)
+        transform = `translate(${dx * (1 - st.p)}px, ${dy * (1 - st.p)}px) scale(${0.06 + 0.94 * st.p})`
+      } else if (st.phase === 'exit') {
+        opacity = 1 - st.p
+        transform = `translate(0, ${-24 * st.p}px) scale(${1 - 0.15 * st.p})`
+      }
+      if (reduced.current) transform = 'none' // fade only
+      const key = `${opacity.toFixed(3)}|${transform}|${st.phase}`
+      if (applied.current[k] === key) return
+      applied.current[k] = key
+      el.style.opacity = String(opacity)
+      el.style.transform = transform
+      el.dataset.phase = st.phase
+    })
+  }
+
   const { canvas, frameRef, metrics, failed } = usePixelCanvas((f, t, dt) => {
     input.current.pos = story.current.pos
     input.current.reduced = reduced.current
     scene.render(f, t, dt, input.current)
+    placePanels(story.current.pos)
   })
-  const panels = useRef<(HTMLDivElement | null)[]>([])
 
-  // Panels that scroll internally (portrait / short screens) become focusable, labelled regions.
+  // Docked centres: panels are position: fixed, so these only change on resize or content size changes.
   useEffect(() => {
-    const sync = () => panels.current.forEach((p) => {
-      if (!p) return
-      if (p.scrollHeight > p.clientHeight + 1) p.tabIndex = 0
-      else p.removeAttribute('tabindex')
-    })
-    sync()
-    window.addEventListener('resize', sync)
-    return () => window.removeEventListener('resize', sync)
+    const measure = () => {
+      panels.current.forEach((p, k) => {
+        if (!p) return
+        const prev = p.style.transform
+        p.style.transform = 'none'
+        const r = p.getBoundingClientRect()
+        docks.current[k] = { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+        p.style.transform = prev
+        // Panels that scroll internally become focusable, labelled regions.
+        if (p.scrollHeight > p.clientHeight + 1) p.tabIndex = 0
+        else p.removeAttribute('tabindex')
+      })
+      applied.current = []
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    panels.current.forEach((p) => p && ro.observe(p))
+    window.addEventListener('resize', measure)
+    document.fonts?.ready.then(measure)
+    return () => { ro.disconnect(); window.removeEventListener('resize', measure) }
   }, [])
 
   // Dev / ?debug probes used by the plan's deterministic checks.
@@ -81,7 +128,9 @@ export function Journey({ createScene, narration, stopLabels, navLabel, navClass
         if (!f) return null
         const t0 = performance.now()
         scene.render(f, t, 1 / 60, { pos: story.current.pos, reduced: reduced.current })
-        return { pos: story.current.pos, ms: performance.now() - t0 }
+        const ms = performance.now() - t0
+        placePanels(story.current.pos)
+        return { pos: story.current.pos, ms }
       },
     }
     return () => { delete (window as any).__scene }
@@ -122,6 +171,8 @@ export function Journey({ createScene, narration, stopLabels, navLabel, navClass
               role="region"
               aria-labelledby={`${id}-title`}
               ref={(el) => { panels.current[k] = el }}
+              // Keyboard / screen-reader users never land on an invisible panel: focusing into one travels to its stop.
+              onFocus={(e) => { if (e.currentTarget.dataset.phase !== 'docked') goTo(k) }}
             >
               <SectionContent id={id} headingId={`${id}-title`} narration={narration[id]} />
             </div>

@@ -34,7 +34,7 @@
 .quest-log button[aria-current='true'] { color: #7a1f12; }
 .quest-log button[aria-current='true'] .nav__num { background: #7a1f12; color: #f1e2b8; border-color: #7a1f12; }
 
-[data-theme='quest'] .panel { margin-top: 0; }
+
 
 @media (max-aspect-ratio: 10/11), (max-height: 500px) and (orientation: landscape) {
   .quest-log { padding: 4px; top: 8px; }

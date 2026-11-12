@@ -1,6 +1,7 @@
-import { Frame, rgb, dither, noise, hash, drawSprite, type Color, type Sprite } from '../../lib/pixel'
-import type { Rect, Scene, SceneInput } from '../../lib/scene'
-import { WORLD_W, WORLD_H, TRAIL_Y0, TRAIL_Y1, TRAIL_LENGTH, STOP_COUNT, trailDistance, trailAt, heroAt } from './questPath'
+import { Frame, rgb, mix, dither, noise, hash, drawSprite, type Color, type Sprite } from '../../lib/pixel'
+import { lerp, smooth, span, type Pt, type Rect, type Scene, type SceneInput } from '../../lib/scene'
+import { EVENTS, WALK_KEYS, eventProgress, heroTrailU, isHolding } from './questBeats'
+import { WORLD_W, WORLD_H, TRAIL_Y0, TRAIL_Y1, TRAIL_LENGTH, STOP_COUNT, trailDistance, trailAt } from './questPath'
 
 // ---------- Palette (single home for Quest canvas colours) ----------
 const C = {
@@ -32,12 +33,6 @@ const TREE: Sprite = [
 ]
 const TREE_PAL = { g: rgb('#2f7a2e'), G: rgb('#58a845'), d: rgb('#1e5222'), t: rgb('#5a3a1e') }
 
-// Hero, 7 wide. h hood, e eye, s skin, c tunic, b belt, l legs, k boots.
-const HERO_TOP_DOWN = ['..hhh..', '.hhhhh.', '.heseh.', '..sss..', '.ccccc.', 'cccbccc', '.ccccc.']
-const HERO_TOP_UP = ['..hhh..', '.hhhhh.', '.hhhhh.', '..hhh..', '.ccccc.', 'cccbccc', '.ccccc.']
-const HERO_TOP_SIDE = ['..hhh..', '.hhhhh.', '.hhsse.', '..sss..', '.cccc..', 'ccccbc.', '.cccc..']
-const LEGS_A = ['.l...l.', '.k...k.'], LEGS_B = ['..l.l..', '..k.k..'], LEGS_SIDE_A = ['.l..l..', '.k..k..'], LEGS_SIDE_B = ['..ll...', '..kk...']
-const HERO_PAL = { h: rgb('#2f6a9a'), e: rgb('#1a1a2a'), s: rgb('#f2c49a'), c: rgb('#c83a3a'), b: rgb('#ffd23f'), l: rgb('#4a3a2a'), k: rgb('#2a1a10') }
 
 const DRAGON_UP: Sprite = [
   '.w..........w.',
@@ -83,7 +78,6 @@ function landmarkSpots(): Landmark[] {
 type Smoke = { x: number; y: number; phase: number }
 type World = { frame: Frame; sparkles: { x: number; y: number; ph: number }[]; chimneys: Smoke[]; orb: { x: number; y: number }; dragon: { x: number; y: number }; spots: Landmark[] }
 
-const smooth = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
 
 function bakeWorld(): World {
   const f = new Frame(WORLD_W, WORLD_H)
@@ -230,55 +224,204 @@ function drawTower(f: Frame, x: number, y: number, w: number, h: number) {
   f.rect(x + w / 2 - 2, y + h - 5, 4, 5, C.door)
 }
 
-// ---------- Scene ----------
-type View = { portrait: boolean; heroFx: number; heroFy: number }
-const viewFor = (w: number, h: number): View => (h > w * 1.1 ? { portrait: true, heroFx: 0.5, heroFy: 0.36 } : { portrait: false, heroFx: 0.6, heroFy: 0.68 }) // hero low, so tall landmarks above the trail have room
 
-/** One Quest scene per mount; the world bakes once per scene. */
+// ======================= Hero, monsters and loot =======================
+// Hero: a small knight. Side view faces right (flipped for left).
+const KNIGHT_SIDE: Sprite = [
+  '...pp.....',
+  '..ppmm....',
+  '..mmmmm...',
+  '..mmmvvm..',
+  '..Mmmmmm..',
+  '.c.MMMM...',
+  'cCtttttSg.',
+  'cCttbbtSS.',
+  'cCtttttSg.',
+  '.c.TTT....',
+]
+const KNIGHT_DOWN: Sprite = [
+  '....p....',
+  '...ppp...',
+  '..mmmmm..',
+  '..mvmvm..',
+  '..mmmmm..',
+  '.cMMMMMc.',
+  'cSStttthc',
+  'cSgtbbtwc',
+  'cSStttt.c',
+  '.cTTTTTc.',
+]
+const KNIGHT_UP: Sprite = [
+  '....p....',
+  '...ppp...',
+  '..mmmmm..',
+  '..mmmmm..',
+  '..MMMMM..',
+  '.ccccccc.',
+  'cccCcCccc',
+  'ccCcccCcc',
+  'cccCcCccc',
+  '.ccccccc.',
+]
+const LEGS_SIDE = [['...l..l...', '..kk..kk..'], ['....ll....', '...kk.k...']]
+const LEGS_FRONT = [['..l...l..', '.kk...kk.'], ['...l.l...', '..kk.kk..']]
+const KNIGHT_PAL = {
+  m: rgb('#d4d8e4'), M: rgb('#8a90a4'), v: rgb('#1a1a2a'), p: rgb('#e04a3a'),
+  t: rgb('#2f5aa8'), T: rgb('#1f3f7a'), c: rgb('#b02a2a'), C: rgb('#7a1a1a'),
+  b: rgb('#ffd23f'), l: rgb('#4a3a2a'), k: rgb('#2a1a10'), S: rgb('#8a5a2a'), g: rgb('#ffd23f'),
+  w: rgb('#eef4ff'), h: rgb('#c89a3a'),
+}
+const BLADE = rgb('#eef4ff'), HILT = rgb('#c89a3a'), SLASH = [rgb('#ffffff'), rgb('#bfe6ff'), rgb('#7cc4ff')]
+
+const SLIME: Sprite[] = [
+  ['..ggg..', '.gGggg.', 'gGgegeg', 'ggggggg', '.ddddd.'],
+  ['.......', '.ggggg.', 'gGgegeg', 'ggggggg', 'ddddddd'],
+]
+const SLIME_PAL = { g: rgb('#4ad04a'), G: rgb('#a8f08a'), e: rgb('#1a2a1a'), d: rgb('#2a8a2a') }
+const SKELETON: Sprite = [
+  '..www...',
+  '.wwwww..',
+  '.weweW..',
+  '..wWw...',
+  '..www...',
+  '.wwWwww.',
+  '..wWw.w.',
+  '..www...',
+  '.w...w..',
+  '.w...w..',
+  'ww...ww.',
+]
+const BONES: Sprite = ['...ww...', '..w.w...', '.wWwwWw.', 'wwWwwwWw']
+const SKEL_PAL = { w: rgb('#e8e4d4'), W: rgb('#b0a890'), e: rgb('#1a1a1a') }
+const RUST = rgb('#8a6a4a')
+const WHITE_PAL: Record<string, Color> = Object.fromEntries('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((ch) => [ch, rgb('#ffffff')]))
+const HOARD: Sprite = ['.....y......', '...yyYyy....', '..yYyyyYy.rr', '.yyyYyyyyyrr', 'yyyyyyyyyyyy']
+const HOARD_PAL = { y: rgb('#ffd23f'), Y: rgb('#fff2a0'), r: rgb('#d83a3a') }
+const CHEST = { wood: rgb('#8a5a2a'), dark: rgb('#5a3a1e'), band: rgb('#ffd23f'), glow: rgb('#fff2a0') }
+
+type Pose = 'side' | 'down' | 'up' | 'windup' | 'strike' | 'block' | 'jump'
+
+/** Draw the knight with feet at (fx, fy). */
+function drawKnight(f: Frame, fx: number, fy: number, pose: Pose, step: number, flip: boolean) {
+  const front = pose === 'down' || pose === 'up'
+  const body = pose === 'down' ? KNIGHT_DOWN : pose === 'up' ? KNIGHT_UP : KNIGHT_SIDE
+  const legs = front ? LEGS_FRONT[step] : LEGS_SIDE[pose === 'side' ? step : 0]
+  const x = Math.round(fx - (front ? 4 : 5)), y = Math.round(fy - 12)
+  // Soft shadow under the feet.
+  for (let i = 1; i < 8; i++) {
+    const sx = x + i, sy = y + 12
+    if (sx >= 0 && sy >= 0 && sx < f.w && sy < f.h) f.set(sx, sy, mix(f.get(sx, sy), rgb('#000000'), 0.35))
+  }
+  const W = front ? 9 : 10
+  const px = (dx: number) => (flip ? x + W - 1 - dx : x + dx)
+  // Sword on the back while walking.
+  if (pose === 'side') { f.set(px(1), y + 8, HILT); f.set(px(0), y + 9, BLADE); f.set(px(0), y + 10, BLADE) }
+  drawSprite(f, [...body, ...legs], KNIGHT_PAL, x, y, flip)
+  if (pose === 'windup') {
+    f.set(px(6), y + 5, HILT)
+    for (let i = 1; i <= 5; i++) f.set(px(6 - i), y + 5 - i, BLADE)
+  } else if (pose === 'strike') {
+    f.set(px(9), y + 7, HILT)
+    for (let i = 1; i <= 6; i++) f.set(px(9 + i), y + 7, BLADE)
+    for (let a = 0; a <= 10; a++) {
+      const ang = -Math.PI / 2 + (a / 10) * (Math.PI / 2)
+      f.set(px(Math.round(8 + Math.cos(ang) * 8)), y + Math.round(7 + Math.sin(ang) * 8), SLASH[Math.min(2, Math.floor((10 - a) / 4))])
+    }
+  } else if (pose === 'block') {
+    f.rect(Math.min(px(8), px(9)), y + 3, 2, 6, KNIGHT_PAL.S)
+    f.set(px(9), y + 3, KNIGHT_PAL.g); f.set(px(9), y + 8, KNIGHT_PAL.g); f.set(px(8), y + 5, KNIGHT_PAL.g)
+  } else if (pose === 'jump') {
+    f.set(px(8), y + 2, HILT)
+    for (let i = 1; i <= 5; i++) f.set(px(8 + i), y + 2 - i, BLADE)
+  }
+}
+
+function drawPop(f: Frame, x: number, y: number, p: number, c: Color) {
+  const r = 1 + p * 7
+  for (let a = 0; a < 8; a++) {
+    if (p > 0.85 && a % 2) continue
+    const ang = (a / 8) * Math.PI * 2
+    f.set(x + Math.cos(ang) * r, y + Math.sin(ang) * r, c)
+  }
+  if (p < 0.3) f.rect(x - 1, y - 1, 3, 3, rgb('#ffffff'))
+}
+
+function drawSparks(f: Frame, x: number, y: number, p: number) {
+  const c = p < 0.5 ? rgb('#ffffff') : rgb('#ffd23f')
+  const r = 1 + Math.round(p * 4)
+  f.set(x + r, y - r, c); f.set(x + r + 1, y, c); f.set(x + r, y + r, c); f.set(x, y - r - 1, c)
+}
+
+/** Draw a sprite, hiding rows at or below groundY (for rising out of the earth). */
+function drawRising(f: Frame, s: Sprite, pal: Record<string, Color>, x: number, y: number, groundY: number) {
+  drawSprite(f, s.filter((_, r) => y + r < groundY), pal, x, y)
+  if (y + s.length > groundY) for (let i = -1; i <= s[0].length; i++) f.set(x + i, groundY, rgb('#5a3a1e'))
+}
+
+function drawChest(f: Frame, x: number, y: number, open: number, glowP: number) {
+  f.rect(x, y + 3, 9, 4, CHEST.wood)
+  f.rect(x, y + 4, 9, 1, CHEST.band)
+  f.rect(x, y + 6, 9, 1, CHEST.dark)
+  if (open < 0.5) {
+    f.rect(x, y, 9, 3, CHEST.wood)
+    f.rect(x, y + 2, 9, 1, CHEST.dark)
+    f.rect(x + 4, y + 2, 1, 3, CHEST.band)
+  } else {
+    f.rect(x, y - 3, 9, 3, CHEST.dark)
+    f.rect(x + 1, y - 2, 7, 1, CHEST.wood)
+    f.rect(x + 1, y + 2, 7, 1, CHEST.glow)
+  }
+  if (glowP > 0) {
+    for (let i = 0; i < 3; i++) {
+      const len = Math.round(glowP * (6 + i * 3))
+      for (let j = 0; j < len; j++) if (dither(x + i, y - j) < 0.8) f.set(x + 2 + i * 2, y + 1 - j, CHEST.glow)
+    }
+  }
+}
+
+// ======================= Scene =======================
+type View = { portrait: boolean; heroFx: number; heroFy: number }
+// Hero sits low on screen so tall landmarks above the trail have room.
+const viewFor = (w: number, h: number): View => (h > w * 1.1 ? { portrait: true, heroFx: 0.5, heroFy: 0.33 } : { portrait: false, heroFx: 0.6, heroFy: 0.68 })
+
+/** World point on the trail where the hero holds during a segment's event. */
+function holdPoint(seg: number) {
+  const keys = WALK_KEYS[seg]
+  const hold = keys.find((kf, i) => i > 0 && kf[1] === keys[i - 1][1]) ?? keys[keys.length - 1]
+  return trailAt((seg + hold[1]) / (STOP_COUNT - 1))
+}
+
+/** One Quest scene per mount; the world bakes once per scene. Rendering is a pure function of pos. */
 export function createQuestScene(): Scene {
   let world: World | null = null
-  let lastPos = -1
-  let walked = 0
-  let facing: 'down' | 'up' | 'side' = 'down'
-  let flip = false
   let stop: Rect | null = null
+  const sources: (Pt | null)[] = [null, null, null, null, null]
 
   function render(f: Frame, t: number, _dt: number, s: SceneInput) {
     if (!world) world = bakeWorld()
     const { w, h } = f
     const time = s.reduced ? 0 : t
     const view = viewFor(w, h)
-    const hero = heroAt(s.pos)
-
-    // Walk cycle advances with distance walked, so stopping the scroll stops the hero.
-    if (lastPos >= 0) {
-      const dPos = s.pos - lastPos
-      if (Math.abs(dPos) > 1e-5) {
-        walked += Math.abs(dPos) * (TRAIL_LENGTH / (STOP_COUNT - 1))
-        const dir = Math.sign(dPos)
-        const tx = hero.tx * dir, ty = hero.ty * dir
-        if (Math.abs(tx) > Math.abs(ty) * 0.9) { facing = 'side'; flip = tx < 0 }
-        else facing = ty > 0 ? 'down' : 'up'
-      }
-    }
-    lastPos = s.pos
+    const pos = s.pos
+    const u = heroTrailU(pos)
+    const hero = trailAt(u)
+    const holding = isHolding(pos)
 
     const camX = Math.round(Math.max(0, Math.min(WORLD_W - w, hero.x - w * view.heroFx)))
     const camY = Math.round(Math.max(0, Math.min(WORLD_H - h, hero.y - h * view.heroFy)))
+    const X = (wx: number) => Math.round(wx - camX), Y = (wy: number) => Math.round(wy - camY)
     if (w > WORLD_W) f.clear(C.deep)
     f.blit(world.frame, camX, camY)
 
-    // Water sparkles.
+    // Ambient life (idle; frozen under reduced motion).
     for (const sp of world.sparkles) {
       const sx = sp.x - camX, sy = sp.y - camY
       if (sx < 0 || sy < 0 || sx >= w || sy >= h) continue
       if (!s.reduced && Math.sin(time * 2.2 + sp.ph) > 0.93) f.set(sx, sy, C.foam)
     }
-
-    // Chimney smoke: three puffs rising and fading.
     for (const ch of world.chimneys) {
       for (let i = 0; i < 3; i++) {
-        const life = s.reduced ? i / 3 : ((time * 0.5 + ch.phase + i / 3) % 1)
+        const life = s.reduced ? i / 3 : (time * 0.5 + ch.phase + i / 3) % 1
         const px = ch.x - camX + Math.round(Math.sin(life * 6 + ch.phase) * 1.5)
         const py = ch.y - camY - Math.round(life * 10)
         const col = C.smoke[Math.min(2, Math.floor(life * 3))]
@@ -286,36 +429,141 @@ export function createQuestScene(): Scene {
         if (life < 0.5) { f.set(px, py - 1, col); f.set(px + 1, py - 1, col) }
       }
     }
-
-    // Tower orb pulse.
     const orbC = C.orb[s.reduced ? 0 : Math.floor((Math.sin(time * 3) + 1) * 1.49)]
-    const ox = Math.round(world.orb.x - camX), oy = Math.round(world.orb.y - camY)
+    const ox = X(world.orb.x), oy = Y(world.orb.y)
     f.set(ox, oy, orbC); f.set(ox - 1, oy, orbC); f.set(ox, oy - 1, orbC); f.set(ox - 1, oy - 1, orbC)
 
-    // Dragon on the peak: flaps, and now and then breathes a little fire.
-    const flapUp = s.reduced ? true : Math.floor(time * 2.5) % 2 === 0
-    const dx = world.dragon.x - camX, dy = world.dragon.y - camY
-    drawSprite(f, flapUp ? DRAGON_UP : DRAGON_DOWN, DRAGON_PAL, dx, dy)
-    const breath = s.reduced ? -1 : (time % 4) / 4
-    if (breath > 0.8) {
-      const len = Math.round((breath - 0.8) * 40)
-      for (let i = 0; i < len; i++) f.set(dx + 9 + i, dy + 3 + (i % 2), C.fire[Math.min(2, Math.floor((i / Math.max(1, len)) * 3))])
+    // Hero pose defaults: walking along the trail; the step comes from distance, so it's scrubbable.
+    const step = Math.floor((u * TRAIL_LENGTH) / 4) % 2
+    let pose: Pose = Math.abs(hero.tx) > Math.abs(hero.ty) * 0.9 ? 'side' : 'down'
+    let flip = pose === 'side' && hero.tx < 0
+    let heroDx = 0, heroDy = 0
+    if (holding) { pose = 'side'; flip = false }
+
+    // ---- Home: the first panel comes out of the cottage door ----
+    const s0 = world.spots[0]
+    sources[0] = { x: X(s0.x + 9), y: Y(s0.y + 13) }
+
+    // ---- Slime ambush ----
+    {
+      const e = EVENTS.slimes, p = eventProgress(e, pos)
+      const hp = holdPoint(e.seg)
+      const homes = [0, 1, 2].map((i) => ({ x: hp.x + 14 + i * 7, y: hp.y + (i % 2 ? 4 : -3) }))
+      const front = { x: hp.x + 8, y: hp.y }
+      if (p < 1.5) {
+        homes.forEach((home, i) => {
+          const local = p < 0 ? -1 : (p - i / 3) * 3 // 0..1 inside this slime's turn
+          if (local < 0.6) {
+            const approach = local < 0 ? 0 : smooth(0, 0.3, local)
+            const idle = !s.reduced && local < 0 ? Math.abs(Math.sin(time * 4 + i)) * 1.5 : 0
+            const sx = lerp(home.x, front.x, approach)
+            const sy = lerp(home.y, front.y, approach) - idle - Math.sin(approach * Math.PI) * 4
+            const squish = (local > 0.3 && local < 0.45) || (local < 0 && !s.reduced && Math.sin(time * 4 + i) > 0)
+            drawSprite(f, SLIME[squish ? 1 : 0], local > 0.42 ? WHITE_PAL : SLIME_PAL, X(sx - 3), Y(sy - 5))
+          } else if (local < 1) {
+            drawPop(f, X(front.x), Y(front.y - 2), span(0.6, 1, local), SLIME_PAL.G)
+          }
+        })
+        if (p >= 0 && p <= 1) {
+          const turn = (p * 3) % 1
+          pose = turn < 0.3 ? 'side' : turn < 0.38 ? 'windup' : turn < 0.6 ? 'strike' : 'side'
+          if (p > 0.95) pose = 'windup' // victory: sword raised
+        }
+      }
+      sources[1] = { x: X(front.x), y: Y(front.y - 3) }
     }
 
-    // Hero (feet on the trail).
-    const step = s.reduced ? 0 : Math.floor(walked / 4) % 2
-    const top = facing === 'side' ? HERO_TOP_SIDE : facing === 'up' ? HERO_TOP_UP : HERO_TOP_DOWN
-    const legs = facing === 'side' ? (step ? LEGS_SIDE_B : LEGS_SIDE_A) : step ? LEGS_B : LEGS_A
-    const hx = Math.round(hero.x - camX - 3), hy = Math.round(hero.y - camY - 9)
-    // Shadow.
-    f.set(hx + 2, hy + 9, C.grassDark); f.set(hx + 3, hy + 9, C.grassDark); f.set(hx + 4, hy + 9, C.grassDark)
-    drawSprite(f, [...top, ...legs], HERO_PAL, hx, hy, flip)
+    // ---- Treasure chest at the guild hall ----
+    {
+      const e = EVENTS.chest, p = eventProgress(e, pos)
+      const cp = trailAt(2 / (STOP_COUNT - 1))
+      const cx = cp.x + 8, cy = cp.y - 7
+      const open = p < 0 ? 0 : p > 1 ? 1 : smooth(0.1, 0.5, p)
+      const glowP = p < 0 ? 0 : p <= 1 ? smooth(0.4, 1, p) : Math.max(0, 1 - (pos - 2) / 0.2)
+      if (p < 0 && !s.reduced && Math.sin(time * 3) > 0.7) f.set(X(cx + 7), Y(cy - 1), CHEST.glow) // a glint calls you over
+      drawChest(f, X(cx), Y(cy), open, glowP)
+      if (p >= 0 && p <= 1) { pose = p < 0.4 ? 'down' : 'side'; flip = false }
+      sources[2] = { x: X(cx + 4), y: Y(cy) }
+    }
 
-    const k = Math.max(0, Math.min(STOP_COUNT - 1, Math.round(s.pos)))
+    // ---- Skeleton duel before the wizard tower ----
+    {
+      const e = EVENTS.skeleton, p = eventProgress(e, pos)
+      const hp = holdPoint(e.seg)
+      const kx = hp.x + 11, ky = hp.y
+      const pile = { x: X(kx - 4), y: Y(ky - 4) }
+      if (p >= 0 && p <= 1) {
+        const rise = smooth(0, 0.2, p)
+        const swing = (p > 0.25 && p < 0.36) || (p > 0.58 && p < 0.67)
+        const hit = (p > 0.5 && p < 0.55) || (p > 0.78 && p < 0.83)
+        if (p < 0.84) {
+          const top = Y(ky - 11 + (1 - rise) * 11)
+          drawRising(f, SKELETON, hit ? WHITE_PAL : SKEL_PAL, X(kx - 4), top, Y(ky))
+          if (rise > 0.9) {
+            if (swing) for (let i = 0; i < 5; i++) f.set(X(kx - 5 - i), Y(ky - 6), RUST)
+            else for (let i = 0; i < 4; i++) f.set(X(kx - 5), Y(ky - 7 - i), RUST)
+          }
+        } else {
+          const c = span(0.84, 1, p)
+          drawSprite(f, BONES, SKEL_PAL, pile.x, pile.y)
+          if (c < 0.7) for (let i = 0; i < 6; i++) f.set(X(kx - 4 + i * 1.5), Y(ky - 12 + c * 10 + (i % 3)), SKEL_PAL.w)
+        }
+        pose = swing ? 'block' : (p > 0.42 && p < 0.5) || (p > 0.7 && p < 0.78) ? 'windup' : hit ? 'strike' : 'side'
+        if (swing) drawSparks(f, X(hp.x + 5), Y(hp.y - 7), ((p - 0.25) % 0.33) * 9)
+      } else if (p > 1) {
+        drawSprite(f, BONES, SKEL_PAL, pile.x, pile.y)
+      }
+      sources[3] = { x: pile.x + 4, y: pile.y + 1 }
+    }
+
+    // ---- Dragon fight at the peak ----
+    {
+      const e = EVENTS.dragon, p = eventProgress(e, pos)
+      const hp = trailAt(1)
+      const perch = world.dragon
+      const hover = { x: hp.x + 14, y: hp.y - 24 }
+      const hoard = { x: hp.x + 10, y: hp.y - 4 }
+      drawSprite(f, HOARD, HOARD_PAL, X(hoard.x), Y(hoard.y))
+      if (p > 0.9 && (s.reduced || Math.sin(time * 4) > -0.5)) { f.set(X(hoard.x + 5), Y(hoard.y - 2), rgb('#ffffff')); f.set(X(hoard.x + 2), Y(hoard.y), rgb('#ffffff')) }
+      const flapIdle = s.reduced ? true : Math.floor(time * 2.5) % 2 === 0
+      if (p < 0) {
+        drawSprite(f, flapIdle ? DRAGON_UP : DRAGON_DOWN, DRAGON_PAL, X(perch.x), Y(perch.y))
+      } else if (p <= 1) {
+        const swoop = smooth(0, 0.18, p)
+        const flee = smooth(0.72, 0.95, p)
+        const dx = lerp(perch.x, hover.x, swoop) + flee * 40
+        const dy = lerp(perch.y, hover.y, swoop) - flee * 70
+        const flap = Math.floor(p * 40) % 2 === 0
+        const hit = (p > 0.55 && p < 0.6) || (p > 0.64 && p < 0.69)
+        if (flee < 0.98) drawSprite(f, flap ? DRAGON_UP : DRAGON_DOWN, hit ? WHITE_PAL : DRAGON_PAL, X(dx), Y(dy))
+        if (p > 0.2 && p < 0.42) {
+          // Fire breath, caught on the shield.
+          const reach = smooth(0.2, 0.28, p)
+          const mx = dx + 1, my = dy + 3, tx = hp.x + 6, ty = hp.y - 8
+          const dist = Math.hypot(tx - mx, ty - my)
+          const n = Math.round(dist * reach)
+          for (let i = 0; i < n; i++) {
+            const q = i / Math.max(1, dist)
+            f.set(X(lerp(mx, tx, q) + ((i + Math.floor(p * 60)) % 2)), Y(lerp(my, ty, q)), C.fire[Math.min(2, Math.floor(q * 3))])
+          }
+          pose = 'block'
+          if (reach > 0.9) drawSparks(f, X(hp.x + 6), Y(hp.y - 8), (p * 12) % 1)
+        } else if (p >= 0.45 && p < 0.7) {
+          const jump = span(0.45, 0.7, p)
+          heroDy = -Math.sin(jump * Math.PI) * 12
+          heroDx = Math.sin(jump * Math.PI) * 6
+          pose = jump < 0.35 ? 'jump' : hit ? 'strike' : 'windup'
+        } else if (p > 0.9) pose = 'windup'
+      }
+      sources[4] = { x: X(hoard.x + 6), y: Y(hoard.y) }
+    }
+
+    drawKnight(f, X(hero.x + heroDx), Y(hero.y + heroDy), pose, holding ? 0 : step, flip)
+
+    const k = Math.max(0, Math.min(STOP_COUNT - 1, Math.round(pos)))
     const sp = world.spots[k]
     stop = { x: sp.x - camX, y: sp.y - camY, w: sp.w, h: sp.h }
   }
 
-  return { render, stopRect: () => stop }
+  return { render, stopRect: () => stop, sourcePoint: (k) => sources[k] ?? null }
 }
-

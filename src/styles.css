@@ -42,12 +42,16 @@ a { color: inherit; }
 .journey__section { position: relative; min-height: var(--section-h); }
 .journey__section:last-child { min-height: 100vh; }
 .panel {
-  position: sticky;
-  top: 12vh;
+  position: fixed;
+  z-index: 4;
+  top: max(12vh, 64px);
+  left: max(var(--gutter), 4vw);
   width: min(520px, 44vw);
   max-height: calc(88vh - 124px);
   overflow: auto;
-  margin-left: max(var(--gutter), 4vw);
+  opacity: 0; /* the panel controller reveals it; see no-canvas fallback below */
+  transform-origin: center;
+  will-change: transform, opacity;
   padding: 20px 22px;
   background: var(--panel-bg);
   color: var(--panel-ink);
@@ -95,14 +99,12 @@ a { color: inherit; }
 @media (max-aspect-ratio: 10/11) {
   .panel {
     top: auto;
-    position: sticky;
     bottom: 76px;
+    left: var(--gutter);
+    right: var(--gutter);
     width: auto;
-    margin: 0 var(--gutter);
     max-height: 48vh;
-    overflow: auto;
   }
-  .journey__section { display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 76px; }
   .cards { grid-template-columns: 1fr; }
 }
 
@@ -132,5 +134,15 @@ a { color: inherit; }
 /* Short landscape: switcher moves bottom-right so it never sits on the left-docked panel. */
 @media (max-height: 500px) and (orientation: landscape) {
   .switcher { left: auto; right: 12px; transform: none; }
-  [data-theme='space'] .panel { margin-top: 0; }
+
 }
+
+.panel[data-phase='docked'] { z-index: 5; }
+.panel[data-phase='hidden'] { pointer-events: none; }
+
+/* No canvas (2D context failed) or no JS: every panel in normal flow, fully visible. */
+.no-canvas .panel {
+  position: static; opacity: 1 !important; transform: none !important;
+  width: auto; max-height: none; margin: 24px var(--gutter);
+}
+.no-canvas .journey__section { min-height: 0; }

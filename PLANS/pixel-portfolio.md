@@ -1,6 +1,6 @@
 # Plan: Pixel-Art Portfolio (two prototypes → one real site)
 
-**Status:** In Progress (Steps 1–4 done; at the Step 5 checkpoint)
+**Status:** In Progress (Steps 1–4b done; at the Step 5 checkpoint)
 **Created:** 2026-11-12
 **Author:** Owner + PlanForge
 **Project:** pixel-portfolio (this repo)
@@ -111,6 +111,16 @@
 - **Acceptance criteria:** D3, D5, D7 (reduced motion), plus the full D1–D7 sweep on both themes.
 - **Test approach:** Real-Chrome flow test for the switcher; frame-timing probe at two viewports with throttling; Lighthouse accessibility per theme.
 - **Estimated size:** < 2 hr
+- **Parallelism note:** serial
+
+### Step 4b — Interactive beats (owner request after the first checkpoint, v5)
+- **Scope:** The characters act on their world, and each panel bursts out of the thing they interacted with. **Every beat is scroll-scrubbed** (owner's pick): a pure function of story position, so scrolling back rewinds it and there is no hidden state.
+  - **Space:** the ship launches from Terra, weaves through a meteor field (blasting one) between Terra and Ember, and docks at each planet; the panel comes out of the docking point. Between Atlas and Glacia an enemy ship attacks, there's an exchange of fire, and it explodes, dropping a glowing cargo cube the ship tows to Glacia; Skills bursts out of the cube. Approaching Verdant, the antenna sends signal rings, a beam links it to the docked ship, and Contact transmits out of the antenna.
+  - **Quest:** the hero is redrawn as a small knight (helmet with plume, cape, sword, shield) with walk, attack and block frames. Slime ambush before the village (three slimes, three slashes; About pops from the last slime). Treasure chest at the guild hall (lid opens, light rays; Projects flies out). Skeleton duel at the wizard tower (it rises from the ground, the hero blocks, then strikes; Skills rises from the bones). Dragon fight at the peak (the dragon swoops, breathes fire, the hero blocks with the shield, then leaps and strikes; the dragon flees; Contact pops out of its gold hoard). The hero stops walking while fighting.
+  - **Panels:** each panel is hidden while the character travels, bursts from its source point as a small box, and grows in pixel-stepped frames to its docked spot over the last 0.14 stops before arrival. It stays docked through the stop and leaves at +0.55. The docked spots are the same as before (left column; bottom sheet in portrait). Under reduced motion it fades instead of flying. Focusing anything inside a hidden panel scrolls to its stop, so keyboard and screen-reader users never land on an invisible panel. No-canvas and no-JS show every panel in normal flow.
+- **Dependencies:** Step 4
+- **Acceptance criteria:** D1–D7 still pass. **D10:** at each stop the panel is fully docked (opacity 1, no transform), and 0.3 stops before each stop it's hidden. During each panel's emerge window its centre moves monotonically from the source point to the docked spot (probe at 8 samples). **D11:** each beat is visible in a screenshot at its key moment (meteor near miss, laser exchange, explosion, beam link; slime slash, chest open, skeleton crumble, dragon fire blocked), reviewed by the owner at the checkpoint. **D12:** scrubbing is deterministic: the same story position gives the same frame hash regardless of the direction you scrolled from (reduced-motion mode, so idle animation doesn't interfere).
+- **Estimated size:** < 1 day AI time
 - **Parallelism note:** serial
 
 ### Step 5 — CHECKPOINT: owner picks the winner
@@ -279,6 +289,7 @@ Serial. AI time for Steps 1–4 is about 5–7 hours. Steps 2 and 3 are independ
 
 ## Changelog
 
+- v5 (2026-11-12): Step 4b added at the owner's request (interactive beats, panels burst from the world). Owner picks: scroll-scrubbed; all three Space beats; all four Quest beats incl. dragon fight; pop-out-then-dock panels. Built and verified (D10–D12 added).
 - v1 (2026-11-12): created by PlanForge. Discovery and decisions from the owner's answers (code-drawn art, Vercel, placeholder projects, no deadline, prototype-only switcher, same journey on mobile, email + socials, private repo at first deploy).
 - v2 (2026-11-12): cross-model red-team integrated (`REVIEWS/REVIEW-001-plan-redteam.md`, GPT-5.4). 7 critical, 8 important and 4 worth-considering findings, all adopted except as noted: C1 perf ladder + render budget, layer caching moved into Step 2; C2 reduced-motion bug fix; C3 per-mount scene state; C4 exact story-position restore; C5 viewport/bfcache handling; C6 landmarks + narration + labelled scroll region; C7 scoped `image-rendering`; I2/P3 deterministic D2–D6 probes; I3 browser support (decision 25); I4 device-pixel scale + hysteresis; I5 `tokens.css`; I6 opaque panels; I7 extra states in DESIGN-MAP; I8 one failure rule; W1/W2 hardening; W4 short-landscape + ultrawide sizes. **Partly rebutted:** I1. Estimates are AI-pace per PlanForge calibration; Steps 1 and 3 widened by 1 hr each, and the "no deadline" constraint means a slipped estimate costs nothing. **Rebutted:** W3. Every browser on every target device is little-endian; one `rgb()` comment documents it.
 - v4 (2026-11-12): Steps 1–4 built. D2's probe sharpened (flagged in STATE): checked within ±0.05 of each stop, ≥ 90% visible. Probes run through a dev-only synchronous `__scene.step()` because Chrome throttles the automation tab to 1 fps. Edge/Firefox, NVDA, Lighthouse and DPR emulation moved to Step 6 (not claimed).
