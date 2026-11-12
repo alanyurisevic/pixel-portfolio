@@ -48,6 +48,13 @@ export default function App() {
     try { localStorage.setItem('portfolio-theme', theme) } catch { /* ignore */ }
   }, [theme])
 
+  // "Read as a page" (D18): the plain content, no scene, no story captions.
+  const [reading, setReading] = useState(() => { try { return localStorage.getItem('portfolio-read') === '1' } catch { return false } })
+  useEffect(() => {
+    document.documentElement.classList.toggle('read-mode', reading)
+    try { localStorage.setItem('portfolio-read', reading ? '1' : '0') } catch { /* ignore */ }
+  }, [reading])
+
   const props = { initialPos: pos.current, onPosChange }
 
   return (
@@ -55,6 +62,9 @@ export default function App() {
       <Suspense fallback={<div className="loading">LOADING…</div>}>
         {(() => { const View = VIEWS[theme]; return <View key={theme} {...props} /> })()}
       </Suspense>
+      <button type="button" className="read-toggle" aria-pressed={reading} onClick={() => setReading((r) => !r)}>
+        {reading ? '▶ Play the story' : '☰ Read as a page'}
+      </button>
       <ThemeSwitcher current={theme} onChange={setTheme} />
     </>
   )

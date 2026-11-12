@@ -158,3 +158,67 @@ export function pickScale(longEdgeDevicePx: number, prev?: number): number {
   if (prev && next !== prev && Math.abs(ideal - prev) < 0.5 + 0.08) return prev
   return next
 }
+
+/**
+ * Pixel dissolve: each pixel switches from `a` to `b` once progress passes its
+ * ordered-dither threshold. Thresholds are fixed per pixel, so as p rises a
+ * flipped pixel never flips back, and scrubbing backwards reverses it exactly.
+ */
+export function dissolve(out: Frame, a: Frame, b: Frame, p: number) {
+  const { w, h } = out
+  if (p <= 0) { out.data.set(a.data); return }
+  if (p >= 1) { out.data.set(b.data); return }
+  for (let y = 0; y < h; y++) {
+    const row = y * w
+    for (let x = 0; x < w; x++) {
+      // 8x8-ish threshold from two Bayer levels, so the dissolve has 64 steps rather than 16.
+      const th = (dither(x, y) + dither(x >> 2, y >> 2) / 16) / (1 + 1 / 16)
+      out.data[row + x] = th < p ? b.data[row + x] : a.data[row + x]
+    }
+  }
+}
+
+/** Nearest-neighbour zoom of `src` about (cx, cy) by `scale` (≥ 1) into `out`. */
+export function zoomInto(out: Frame, src: Frame, cx: number, cy: number, scale: number) {
+  const { w, h } = out
+  for (let y = 0; y < h; y++) {
+    const sy = Math.min(src.h - 1, Math.max(0, Math.floor(cy + (y - cy) / scale)))
+    for (let x = 0; x < w; x++) {
+      const sx = Math.min(src.w - 1, Math.max(0, Math.floor(cx + (x - cx) / scale)))
+      out.data[y * w + x] = src.data[sy * src.w + sx]
+    }
+  }
+}
+
+/** Draw a sprite scaled about its centre (cx, cy), nearest neighbour, scale quantised to 0.25. */
+export function drawSpriteScaled(f: Frame, s: Sprite, pal: Palette, cx: number, cy: number, scale: number) {
+  const q = Math.max(0.25, Math.round(scale * 4) / 4)
+  const sw = s[0].length, sh = s.length
+  const dw = Math.max(1, Math.round(sw * q)), dh = Math.max(1, Math.round(sh * q))
+  const x0 = Math.round(cx - dw / 2), y0 = Math.round(cy - dh / 2)
+  for (let y = 0; y < dh; y++) {
+    const row = s[Math.min(sh - 1, Math.floor(y / q))]
+    for (let x = 0; x < dw; x++) {
+      const ch = row[Math.min(sw - 1, Math.floor(x / q))]
+      if (ch === '.' || ch === ' ') continue
+      const c = pal[ch]
+      if (c !== undefined) f.set(x0 + x, y0 + y, c)
+    }
+  }
+}
+
+/** Draw a cached layer scaled about its centre (same alpha rules as Frame.layer). */
+export function layerScaled(f: Frame, src: Frame, cx: number, cy: number, scale: number) {
+  const dw = Math.round(src.w * scale), dh = Math.round(src.h * scale)
+  const x0 = Math.round(cx - dw / 2), y0 = Math.round(cy - dh / 2)
+  const xa = Math.max(0, x0), xb = Math.min(f.w, x0 + dw), ya = Math.max(0, y0), yb = Math.min(f.h, y0 + dh)
+  for (let y = ya; y < yb; y++) {
+    const sy = Math.min(src.h - 1, Math.floor((y - y0) / scale))
+    for (let x = xa; x < xb; x++) {
+      const c = src.data[sy * src.w + Math.min(src.w - 1, Math.floor((x - x0) / scale))]
+      const al = c >>> 24
+      if (al === 255) f.data[y * f.w + x] = c
+      else if (al === GLOW_ALPHA) f.data[y * f.w + x] = mix(f.data[y * f.w + x], c, 0.55)
+    }
+  }
+}

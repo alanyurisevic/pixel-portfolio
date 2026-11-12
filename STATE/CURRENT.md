@@ -66,3 +66,12 @@ Owner scrolls both themes (desktop, plus phone via `bun run dev --host` with `?d
 - Landmarks, heading order, labelled sections, narration lines: correct in all five. No console errors across key switching 1–5 and full scrubs.
 - Contact sheets of every new beat: screenshot-1794523877908-9 through screenshot-1794523954094-15 in `C:\Users\alany\AppData\Local\Temp\claude-chrome-screenshots-UScS4d\`.
 - Flags: Level/City portrait ground line raised to 38% height (a 360px phone put landmarks under the panel); Level hero framed at 70% across on landscape. The Space render p95 is over budget on one run; trim planet re-renders in Step 6 if the phone check agrees.
+
+## Story chapters (PLANS/story-chapters.md), built 2026-11-12
+
+- Space "The Signal": side view → cockpit (stops 2–3: hyperspace, asteroid storm, Atlas, drone fight, Glacia) → side view at Verdant with the aliens. Quest "The Blank Codex": map → side-view guild hall and tower (chest, skeleton duel, wizard's study) → map; the dragon yields and the blank Codex sits on its hoard.
+- Switcher shows Space and Quest only (keys 1–2). Level/City/Machine still load via `?theme=level|city|machine`.
+- New: caption bar while travelling, hidden story log per section, "Read as a page" toggle (bottom-left), 200vh sections for these two.
+- Checks: `bun run check` 46/46 tests. D2+D6+D10 at 7 sizes × 2 worlds: 14/14. D12 39/39 both. D13 transitions reverse exactly 14/14 per world. D14 every caption reachable on screen and identical to the DOM log (11 Space, 12 Quest). D15 transition-window render p95 2.2 ms (Space) / 2.7 ms (Quest), elsewhere ≤ 2 ms. D18 read mode on/persist/off. D19 reduced motion = clean hard cut (screenshots). No console errors.
+- Flags (decide-alone tier): cockpit dashboard screens sit on the right third so the yoke doesn't overlap them; cockpit planets arrive slightly lower than planned so they clear the nav on short landscape screens; the side-view ext battle and the map's chest/skeleton beats still exist but are now hidden behind Act II (kept, not deleted).
+- Open: D17 (owner reads both stories end to end). Real-device fps via `?debug` still pending from before.

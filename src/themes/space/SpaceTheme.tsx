@@ -2,18 +2,11 @@ import { useEffect, useRef, type MutableRefObject } from 'react'
 import { Journey } from '../../components/Journey'
 import { SECTIONS, type SectionId } from '../../content'
 import type { ThemeProps } from '../types'
-import { createSpaceScene } from './spaceScene'
+import { createSpaceStoryScene } from './spaceStory'
+import { SCRIPT } from './story'
 import './space.css'
 
 const STOPS: Record<SectionId, string> = { home: 'TERRA', about: 'EMBER', projects: 'ATLAS', skills: 'GLACIA', contact: 'VERDANT' }
-
-const NARRATION: Record<SectionId, string> = {
-  home: 'Launch pad: Terra. All systems green.',
-  about: 'Touchdown on Ember, the red planet. Time for introductions.',
-  projects: 'Orbiting Atlas. Each ring is a project, still in its first lap.',
-  skills: 'Docked at Glacia, where the tools are kept cold and sharp.',
-  contact: 'Verdant relay in range. The antenna is listening.',
-}
 
 const KM_PER_STOP = 384_400
 
@@ -45,8 +38,8 @@ export default function SpaceTheme(props: ThemeProps) {
   return (
     <Journey
       {...props}
-      createScene={createSpaceScene}
-      narration={NARRATION}
+      createScene={createSpaceStoryScene}
+      script={SCRIPT}
       stopLabels={STOPS}
       navLabel="Star map"
       navClass="star-map"

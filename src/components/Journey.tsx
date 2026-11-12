@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef, type ReactNode, type MutableRefObject } from 'react'
 import { SECTIONS, type SectionId } from '../content'
 import { PROBES, usePixelCanvas, useReducedMotionRef, useStory } from '../lib/hooks'
-import type { Scene } from '../lib/scene'
+import { captionAt, type Scene, type StoryLine } from '../lib/scene'
 import { panelState, storyPos } from '../lib/story'
 import type { ThemeProps } from '../themes/types'
 import { SectionContent } from './Content'
 
 type Props = ThemeProps & {
   createScene: () => Scene
-  narration: Record<SectionId, string>
+  /** Either a full story script (captions + hidden log + each stop's line) or one line per stop. */
+  script?: StoryLine[]
+  narration?: Record<SectionId, string>
   stopLabels: Record<SectionId, string>
   navLabel: string
   navClass: string
@@ -20,8 +22,18 @@ type Props = ThemeProps & {
  * content in front, one section per stop. Themes supply the scene, the words
  * and the styling.
  */
-export function Journey({ createScene, narration, stopLabels, navLabel, navClass, overlay, initialPos, onPosChange }: Props) {
+const readMode = () => document.documentElement.classList.contains('read-mode')
+
+export function Journey({ createScene, script, narration, stopLabels, navLabel, navClass, overlay, initialPos, onPosChange }: Props) {
   const scene = useMemo(createScene, [createScene])
+  const firstFactory = useRef(createScene)
+  if (import.meta.env.DEV && firstFactory.current !== createScene) {
+    console.warn('Journey: createScene changed identity; define it at module level so the scene keeps its state (RT I5).')
+    firstFactory.current = createScene
+  }
+  const lineFor = (id: SectionId, k: number) => (script ? script.find((l) => l.stop === k)?.text ?? '' : narration?.[id] ?? '')
+  const caption = useRef<HTMLDivElement>(null)
+  const captionText = useRef('')
   const reduced = useReducedMotionRef()
   const { sections, story, active, goTo } = useStory(SECTIONS.length, initialPos, onPosChange)
   const input = useRef({ pos: 0, reduced: false })
@@ -33,6 +45,17 @@ export function Journey({ createScene, narration, stopLabels, navLabel, navClass
   const placePanels = (pos: number) => {
     const m = metrics.current
     const css = m.scale / m.dpr
+    // Story caption: shown only while travelling (no panel docked), so the story never covers content.
+    if (script && caption.current) {
+      const docked = SECTIONS.some((_, k) => panelState(k, pos, SECTIONS.length).phase === 'docked')
+      const line = docked ? null : captionAt(script, pos)
+      const text = line?.text ?? ''
+      if (text !== captionText.current) {
+        captionText.current = text
+        caption.current.textContent = text
+        caption.current.dataset.show = text ? 'true' : 'false'
+      }
+    }
     panels.current.forEach((el, k) => {
       if (!el || !docks.current[k]) return
       const st = panelState(k, pos, SECTIONS.length)
@@ -61,6 +84,7 @@ export function Journey({ createScene, narration, stopLabels, navLabel, navClass
   }
 
   const { canvas, frameRef, metrics, failed } = usePixelCanvas((f, t, dt) => {
+    if (readMode()) return // "Read as a page": no scene, panels in normal flow
     input.current.pos = story.current.pos
     input.current.reduced = reduced.current
     scene.render(f, t, dt, input.current)
@@ -142,6 +166,7 @@ export function Journey({ createScene, narration, stopLabels, navLabel, navClass
         <canvas ref={canvas} className="scene-canvas" />
       </div>
       {overlay?.(story, active)}
+      {script && <div className="caption" ref={caption} aria-hidden="true" data-show="false" />}
       <header>
         <nav className={navClass} aria-label={navLabel}>
           <ol>
@@ -172,10 +197,16 @@ export function Journey({ createScene, narration, stopLabels, navLabel, navClass
               aria-labelledby={`${id}-title`}
               ref={(el) => { panels.current[k] = el }}
               // Keyboard / screen-reader users never land on an invisible panel: focusing into one travels to its stop.
-              onFocus={(e) => { if (e.currentTarget.dataset.phase !== 'docked') goTo(k) }}
+              onFocus={(e) => { if (!readMode() && e.currentTarget.dataset.phase !== 'docked') goTo(k) }}
             >
-              <SectionContent id={id} headingId={`${id}-title`} narration={narration[id]} />
+              <SectionContent id={id} headingId={`${id}-title`} narration={lineFor(id, k)} />
             </div>
+            {script && (
+              // The story between this stop and the next, in order, for screen readers (same lines as the captions).
+              <ol className="visually-hidden story-log" aria-label={`Story, after ${stopLabels[id]}`}>
+                {script.filter((l) => l.stop === undefined && l.from >= k && l.from < k + 1).map((l) => <li key={l.from}>{l.text}</li>)}
+              </ol>
+            )}
           </section>
         ))}
       </main>

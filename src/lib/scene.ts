@@ -24,12 +24,49 @@ export interface Scene {
 export type Pt = { x: number; y: number }
 
 export const smooth = (a: number, b: number, v: number) => {
+  if (b <= a) return v >= b ? 1 : 0 // guard zero-length ranges (RT I4)
   const t = Math.max(0, Math.min(1, (v - a) / (b - a)))
   return t * t * (3 - 2 * t)
 }
 /** 0..1 progress of v through [a, b], clamped. */
-export const span = (a: number, b: number, v: number) => Math.max(0, Math.min(1, (v - a) / (b - a)))
+export const span = (a: number, b: number, v: number) => (b <= a ? (v >= b ? 1 : 0) : Math.max(0, Math.min(1, (v - a) / (b - a))))
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+
+// ===================== Views, shots and transitions =====================
+/** A transition from view `a` to view `b` across story positions [from, to]. */
+export type Transition<V extends string> = { from: number; to: number; a: V; b: V }
+
+/**
+ * Which view(s) to draw at pos. Outside every transition window one view is
+ * live; inside a window both are, with `p` the 0..1 progress from a to b.
+ */
+export function viewAt<V extends string>(start: V, transitions: Transition<V>[], pos: number): { a: V; b: V | null; p: number } {
+  let current = start
+  for (const tr of transitions) {
+    if (pos < tr.from) return { a: current, b: null, p: 0 }
+    if (pos <= tr.to) return { a: tr.a, b: tr.b, p: span(tr.from, tr.to, pos) }
+    current = tr.b
+  }
+  return { a: current, b: null, p: 0 }
+}
+
+/** Transitions must never touch a panel's enter window or the area around a stop (RT C1). */
+export function transitionsAreSafe(transitions: { from: number; to: number }[]): boolean {
+  return transitions.every((t) => {
+    const k = Math.floor(t.from)
+    return t.from >= k + 0.15 && t.to <= k + 0.8 && t.to > t.from
+  })
+}
+
+// ===================== Story script =====================
+/** One line of a world's story. `stop` marks the line shown in that stop's panel. */
+export type StoryLine = { from: number; to: number; text: string; stop?: number }
+
+/** The caption for a position (lines are sorted and don't overlap). */
+export function captionAt(script: StoryLine[], pos: number): StoryLine | null {
+  for (const l of script) if (pos >= l.from && pos < l.to) return l
+  return null
+}
 
 /** Piecewise-linear keyframes [t, value]; clamps outside the first/last key. */
 export type Keys = [number, number][]

@@ -32,7 +32,7 @@ const SHIP: Sprite = [
   '..wwww............',
 ]
 const SHIP_PAL = { w: rgb('#f4f1e8'), b: rgb('#ff5a5a'), g: rgb('#8e95b4'), d: rgb('#4a5070'), c: rgb('#3fd2ff'), h: rgb('#c8f4ff'), r: rgb('#ff5a5a') }
-const FLAME = P('#fff6c2', '#ffd23f', '#ff8a2a', '#e0402a')
+export const FLAME = P('#fff6c2', '#ffd23f', '#ff8a2a', '#e0402a')
 
 // ---------- Starfield (static data, read-only, safe to share) ----------
 type Star = { x: number; y: number; c: number; tw: number }
@@ -63,7 +63,7 @@ function layoutFor(w: number, h: number): Layout {
 }
 
 /** One Space scene per mount: all mutable state lives in this closure (RT C3). */
-export function createSpaceScene(): Scene {
+export function createSpaceScene(): Scene & { canopy(): Pt } {
   let W = 0, H = 0
   let L: Layout = layoutFor(1, 1)
   let skyMask = new Uint8Array(0) // 1 = bottom sky colour (dithered gradient)
@@ -76,6 +76,7 @@ export function createSpaceScene(): Scene {
   let thrust = 0
   let stop: Rect | null = null
   const sources: (Pt | null)[] = [null, null, null, null, null]
+  let canopy: Pt = { x: 0, y: 0 }
 
   function bake(w: number, h: number) {
     W = w; H = h
@@ -250,6 +251,17 @@ export function createSpaceScene(): Scene {
     if (pos > 3.86) drawBeam(f, nose.x + 1, nose.y, ant.x, ant.y + 1, BEAM_LINK, s.reduced ? 0 : t)
     sources[4] = ant
 
+    // --- Act III: the signal's senders, three little aliens on the relay, waving ---
+    if (pos > 3.5) {
+      const pcx = planetX(4)
+      for (let i = 0; i < 3; i++) {
+        const ax = Math.round(pcx - L.r * 0.15 + i * 7), ay = Math.round(L.cy - Math.sqrt(Math.max(0, L.r * L.r - (ax - pcx) ** 2)) - 6)
+        const wave = !s.reduced && Math.floor(t * 4 + i) % 2 === 0
+        drawSprite(f, wave ? ALIEN_WAVE : ALIEN, ALIEN_PAL, ax, ay)
+      }
+    }
+    canopy = { x: sx + 11, y: sy + 3 }
+
     // Ship last, on top of everything.
     const facingLeft = !docked && smoothVel < -0.2
     if (!docked) {
@@ -271,8 +283,13 @@ export function createSpaceScene(): Scene {
     drawSprite(f, SHIP, SHIP_PAL, sx, sy, facingLeft)
   }
 
-  return { render, stopRect: () => stop, sourcePoint: (k) => sources[k] ?? null }
+  return { render, stopRect: () => stop, sourcePoint: (k) => sources[k] ?? null, canopy: () => canopy }
 }
+
+// The relay's crew: original little aliens (antenna, one big eye).
+const ALIEN = ['..a..', '.ggg.', 'gGeGg', '.ggg.', '.g.g.']
+const ALIEN_WAVE = ['a.a..', 'gggg.', '.GeGg', '.ggg.', '.g.g.']
+const ALIEN_PAL = { a: rgb('#ffd23f'), g: rgb('#5aff7a'), G: rgb('#c8ffd0'), e: rgb('#1a1a2a') }
 
 function drawAntenna(f: Frame, cx: number, cy: number, r: number, t: number, reduced: boolean) {
   const ax = cx - Math.round(r * 0.35), ay = cy - Math.round(r * 0.94)
@@ -285,7 +302,7 @@ function drawAntenna(f: Frame, cx: number, cy: number, r: number, t: number, red
 const LIGHT = (() => { const l = Math.hypot(-0.6, -0.45, 0.66); return [-0.6 / l, -0.45 / l, 0.66 / l] })()
 
 /** Render one planet (back rings, glow, sphere, front rings) into its own cached layer. */
-function renderPlanet(p: PlanetDef, r: number, spin: number, seed: number, at: number) {
+export function renderPlanet(p: PlanetDef, r: number, spin: number, seed: number, at: number) {
   const ringRX = r * 2, ringRY = r * 0.42
   const ox = p.rings ? Math.ceil(ringRX) + 3 : r + 4
   const oy = Math.max(r + 4, p.rings ? Math.ceil(ringRY + ringRX * 0.2) + 3 : 0)
@@ -408,10 +425,10 @@ const ENEMY: Sprite = [
   '....rrkkkkr.....',
   '......rrrr......',
 ]
-const ENEMY_PAL = { r: rgb('#7a1a2a'), k: rgb('#4a3a5a'), P: rgb('#ff5ad2'), y: rgb('#ff4a6a') }
+export const ENEMY_PAL = { r: rgb('#7a1a2a'), k: rgb('#4a3a5a'), P: rgb('#ff5ad2'), y: rgb('#ff4a6a') }
 const ENEMY_HIT_PAL = { r: rgb('#ffffff'), k: rgb('#ffd0e0'), P: rgb('#ffffff'), y: rgb('#ffffff') }
 
-function drawMeteor(f: Frame, cx: number, cy: number, d: number, rot: number, seed: number) {
+export function drawMeteor(f: Frame, cx: number, cy: number, d: number, rot: number, seed: number) {
   const r = d / 2
   const ri = Math.ceil(r)
   for (let y = -ri; y <= ri; y++) {
@@ -440,7 +457,7 @@ function drawSpark(f: Frame, x: number, y: number, p: number) {
   f.set(x - r + 1, y - r + 1, c); f.set(x + r - 1, y + r - 1, c)
 }
 
-function drawBoom(f: Frame, cx: number, cy: number, p: number, seed: number) {
+export function drawBoom(f: Frame, cx: number, cy: number, p: number, seed: number) {
   const rad = 2 + p * 13
   if (p < 0.45) {
     const core = rad * 0.7

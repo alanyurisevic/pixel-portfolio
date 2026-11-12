@@ -34,7 +34,7 @@ const TREE: Sprite = [
 const TREE_PAL = { g: rgb('#2f7a2e'), G: rgb('#58a845'), d: rgb('#1e5222'), t: rgb('#5a3a1e') }
 
 
-const DRAGON_UP: Sprite = [
+export const DRAGON_UP: Sprite = [
   '.w..........w.',
   '.ww........ww.',
   '..www.dd.www..',
@@ -44,7 +44,7 @@ const DRAGON_UP: Sprite = [
   '..dd.yyyy.dd..',
   '.....d..d.....',
 ]
-const DRAGON_DOWN: Sprite = [
+export const DRAGON_DOWN: Sprite = [
   '..............',
   '..............',
   '......dd......',
@@ -54,7 +54,7 @@ const DRAGON_DOWN: Sprite = [
   'w...dyyyyd...w',
   '.....d..d.....',
 ]
-const DRAGON_PAL = { w: rgb('#a82a2a'), d: rgb('#d84a3a'), e: rgb('#ffe066'), y: rgb('#ffb060') }
+export const DRAGON_PAL = { w: rgb('#a82a2a'), d: rgb('#d84a3a'), e: rgb('#ffe066'), y: rgb('#ffb060') }
 
 // ---------- Landmarks (world coordinates) ----------
 type Landmark = { x: number; y: number; w: number; h: number }
@@ -278,7 +278,7 @@ const SLIME: Sprite[] = [
   ['.......', '.ggggg.', 'gGgegeg', 'ggggggg', 'ddddddd'],
 ]
 const SLIME_PAL = { g: rgb('#4ad04a'), G: rgb('#a8f08a'), e: rgb('#1a2a1a'), d: rgb('#2a8a2a') }
-const SKELETON: Sprite = [
+export const SKELETON: Sprite = [
   '..www...',
   '.wwwww..',
   '.weweW..',
@@ -291,18 +291,18 @@ const SKELETON: Sprite = [
   '.w...w..',
   'ww...ww.',
 ]
-const BONES: Sprite = ['...ww...', '..w.w...', '.wWwwWw.', 'wwWwwwWw']
-const SKEL_PAL = { w: rgb('#e8e4d4'), W: rgb('#b0a890'), e: rgb('#1a1a1a') }
-const RUST = rgb('#8a6a4a')
-const WHITE_PAL: Record<string, Color> = Object.fromEntries('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((ch) => [ch, rgb('#ffffff')]))
+export const BONES: Sprite = ['...ww...', '..w.w...', '.wWwwWw.', 'wwWwwwWw']
+export const SKEL_PAL = { w: rgb('#e8e4d4'), W: rgb('#b0a890'), e: rgb('#1a1a1a') }
+export const RUST = rgb('#8a6a4a')
+export const WHITE_PAL: Record<string, Color> = Object.fromEntries('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((ch) => [ch, rgb('#ffffff')]))
 const HOARD: Sprite = ['.....y......', '...yyYyy....', '..yYyyyYy.rr', '.yyyYyyyyyrr', 'yyyyyyyyyyyy']
 const HOARD_PAL = { y: rgb('#ffd23f'), Y: rgb('#fff2a0'), r: rgb('#d83a3a') }
 const CHEST = { wood: rgb('#8a5a2a'), dark: rgb('#5a3a1e'), band: rgb('#ffd23f'), glow: rgb('#fff2a0') }
 
-type Pose = 'side' | 'down' | 'up' | 'windup' | 'strike' | 'block' | 'jump'
+export type Pose = 'side' | 'down' | 'up' | 'windup' | 'strike' | 'block' | 'jump'
 
 /** Draw the knight with feet at (fx, fy). */
-function drawKnight(f: Frame, fx: number, fy: number, pose: Pose, step: number, flip: boolean) {
+export function drawKnight(f: Frame, fx: number, fy: number, pose: Pose, step: number, flip: boolean) {
   const front = pose === 'down' || pose === 'up'
   const body = pose === 'down' ? KNIGHT_DOWN : pose === 'up' ? KNIGHT_UP : KNIGHT_SIDE
   const legs = front ? LEGS_FRONT[step] : LEGS_SIDE[pose === 'side' ? step : 0]
@@ -346,19 +346,19 @@ function drawPop(f: Frame, x: number, y: number, p: number, c: Color) {
   if (p < 0.3) f.rect(x - 1, y - 1, 3, 3, rgb('#ffffff'))
 }
 
-function drawSparks(f: Frame, x: number, y: number, p: number) {
+export function drawSparks(f: Frame, x: number, y: number, p: number) {
   const c = p < 0.5 ? rgb('#ffffff') : rgb('#ffd23f')
   const r = 1 + Math.round(p * 4)
   f.set(x + r, y - r, c); f.set(x + r + 1, y, c); f.set(x + r, y + r, c); f.set(x, y - r - 1, c)
 }
 
 /** Draw a sprite, hiding rows at or below groundY (for rising out of the earth). */
-function drawRising(f: Frame, s: Sprite, pal: Record<string, Color>, x: number, y: number, groundY: number) {
+export function drawRising(f: Frame, s: Sprite, pal: Record<string, Color>, x: number, y: number, groundY: number) {
   drawSprite(f, s.filter((_, r) => y + r < groundY), pal, x, y)
   if (y + s.length > groundY) for (let i = -1; i <= s[0].length; i++) f.set(x + i, groundY, rgb('#5a3a1e'))
 }
 
-function drawChest(f: Frame, x: number, y: number, open: number, glowP: number) {
+export function drawChest(f: Frame, x: number, y: number, open: number, glowP: number) {
   f.rect(x, y + 3, 9, 4, CHEST.wood)
   f.rect(x, y + 4, 9, 1, CHEST.band)
   f.rect(x, y + 6, 9, 1, CHEST.dark)
@@ -392,10 +392,11 @@ function holdPoint(seg: number) {
 }
 
 /** One Quest scene per mount; the world bakes once per scene. Rendering is a pure function of pos. */
-export function createQuestScene(): Scene {
+export function createQuestScene(): Scene & { heroPoint(): Pt } {
   let world: World | null = null
   let stop: Rect | null = null
   const sources: (Pt | null)[] = [null, null, null, null, null]
+  let heroScreen: Pt = { x: 0, y: 0 }
 
   function render(f: Frame, t: number, _dt: number, s: SceneInput) {
     if (!world) world = bakeWorld()
@@ -526,16 +527,24 @@ export function createQuestScene(): Scene {
       drawSprite(f, HOARD, HOARD_PAL, X(hoard.x), Y(hoard.y))
       if (p > 0.9 && (s.reduced || Math.sin(time * 4) > -0.5)) { f.set(X(hoard.x + 5), Y(hoard.y - 2), rgb('#ffffff')); f.set(X(hoard.x + 2), Y(hoard.y), rgb('#ffffff')) }
       const flapIdle = s.reduced ? true : Math.floor(time * 2.5) % 2 === 0
+      // The story's twist: the dragon yields, lands beside its hoard and bows. On the hoard: the blank Codex.
+      const landing = { x: hoard.x + 14, y: hoard.y - 2 }
+      const codex = { x: hoard.x + 3, y: hoard.y - 5 }
+      const codexGlow = p > 0.85
+      f.rect(X(codex.x), Y(codex.y), 6, 4, rgb('#f1e2b8')); f.rect(X(codex.x + 3), Y(codex.y), 1, 4, rgb('#8a5a2a'))
+      if (codexGlow) for (let i = 0; i < 3; i++) f.set(X(codex.x + 1 + i * 2), Y(codex.y - 2 - ((i + Math.floor(time * 3)) % 2)), rgb('#fff2a0'))
       if (p < 0) {
         drawSprite(f, flapIdle ? DRAGON_UP : DRAGON_DOWN, DRAGON_PAL, X(perch.x), Y(perch.y))
-      } else if (p <= 1) {
+      } else if (p > 1) {
+        drawSprite(f, DRAGON_DOWN, DRAGON_PAL, X(landing.x), Y(landing.y)) // bowing
+      } else {
         const swoop = smooth(0, 0.18, p)
-        const flee = smooth(0.72, 0.95, p)
-        const dx = lerp(perch.x, hover.x, swoop) + flee * 40
-        const dy = lerp(perch.y, hover.y, swoop) - flee * 70
-        const flap = Math.floor(p * 40) % 2 === 0
+        const settle = smooth(0.72, 0.88, p)
+        const dx = lerp(lerp(perch.x, hover.x, swoop), landing.x, settle)
+        const dy = lerp(lerp(perch.y, hover.y, swoop), landing.y, settle)
+        const flap = settle < 1 ? Math.floor(p * 40) % 2 === 0 : false
         const hit = (p > 0.55 && p < 0.6) || (p > 0.64 && p < 0.69)
-        if (flee < 0.98) drawSprite(f, flap ? DRAGON_UP : DRAGON_DOWN, hit ? WHITE_PAL : DRAGON_PAL, X(dx), Y(dy))
+        drawSprite(f, flap ? DRAGON_UP : DRAGON_DOWN, hit ? WHITE_PAL : DRAGON_PAL, X(dx), Y(dy))
         if (p > 0.2 && p < 0.42) {
           // Fire breath, caught on the shield.
           const reach = smooth(0.2, 0.28, p)
@@ -553,11 +562,23 @@ export function createQuestScene(): Scene {
           heroDy = -Math.sin(jump * Math.PI) * 12
           heroDx = Math.sin(jump * Math.PI) * 6
           pose = jump < 0.35 ? 'jump' : hit ? 'strike' : 'windup'
-        } else if (p > 0.9) pose = 'windup'
+        } else if (p >= 0.7 && p < 0.8) pose = 'windup'
       }
-      sources[4] = { x: X(hoard.x + 6), y: Y(hoard.y) }
+      sources[4] = { x: X(codex.x + 3), y: Y(codex.y + 2) }
     }
 
+    // ---- Act I opener: a raven on the cottage roof, flying off as the knight sets out ----
+    {
+      const s0r = world.spots[0]
+      const q = smooth(0.1, 0.32, pos)
+      if (q < 1) {
+        const rx = X(s0r.x + 12 + q * 50), ry = Y(s0r.y - 1 - q * 40)
+        const wingsUp = q > 0 && (s.reduced ? true : Math.floor(pos * 60) % 2 === 0)
+        drawSprite(f, wingsUp ? RAVEN_FLY : RAVEN, RAVEN_PAL, rx, ry)
+      }
+    }
+
+    heroScreen = { x: X(hero.x + heroDx), y: Y(hero.y + heroDy) - 6 }
     drawKnight(f, X(hero.x + heroDx), Y(hero.y + heroDy), pose, holding ? 0 : step, flip)
 
     const k = Math.max(0, Math.min(STOP_COUNT - 1, Math.round(pos)))
@@ -565,5 +586,9 @@ export function createQuestScene(): Scene {
     stop = { x: sp.x - camX, y: sp.y - camY, w: sp.w, h: sp.h }
   }
 
-  return { render, stopRect: () => stop, sourcePoint: (k) => sources[k] ?? null }
+  return { render, stopRect: () => stop, sourcePoint: (k) => sources[k] ?? null, heroPoint: () => heroScreen }
 }
+
+const RAVEN = ['.kk..', 'kkkky', '.kkk.', '..k..']
+const RAVEN_FLY = ['k...k', '.kkk.', '.kkky', '..k..']
+const RAVEN_PAL = { k: rgb('#1a1a2a'), y: rgb('#ffd23f') }

@@ -1,6 +1,6 @@
 # Plan: Story Chapters for Space and Quest
 
-**Status:** Reviewed (red-team integrated, awaiting owner approval)
+**Status:** Done (built and verified 2026-11-12; D17 = owner read-through pending)
 **Created:** 2026-11-12
 **Author:** Owner + PlanForge (lightweight feature pass: Discovery, Draft, Decisions, Red-team)
 **Parent plan:** `PLANS/pixel-portfolio.md` (this is Step 4d, before the Step 5 pick)
@@ -138,5 +138,6 @@ Then back to the parent plan's **Step 5 checkpoint**: pick the portfolio world (
 Serial. Steps 2 and 3 are independent, but both depend on Step 1's engine, and a review of the whole is cheaper than merging two worktrees. Estimated AI time ~3–5 days serial (red-team C6: the first estimate was too tight).
 
 ## Changelog
+- v3 (2026-11-12): built. All steps done; D13–D16, D18, D19 verified (see STATE/CURRENT.md). D17 (owner reads both stories) open.
 - v1 (2026-11-12): drafted by PlanForge from the owner's request ("change of setting or perspective… inside the cockpit… a cohesive narrative, perhaps even a story").
 - v2 (2026-11-12): cross-model red-team integrated (`REVIEWS/REVIEW-003-story-redteam.md`). Adopted: C1 engine contract (transitions kept out of panel windows; one source of truth for copy), C5 skim-friendliness (D18 "Read as a page"), C6 honest estimates, I1 caption readability stop rule, I2 script meaning is stop-and-ask, I3/I4/I5 small fixes, I6 separate interior timelines, I7 + W3 motion safety (D19). Partly rebutted: C2 (render-only bench stays, but real-device fps from the owner's phone `?debug` is the D15 authority), C3 (lvh sizing, toolbar dead zone and bfcache restart already shipped in Step 1; a rotate-mid-transition probe is added to Step 5), C4 (focusing a hidden panel already travels to and docks it, verified 2026-11-12; D18 adds the plain reading mode). Open for the owner: the tone of the twists (C5, W4).

@@ -33,7 +33,7 @@ export function scrollForPos(pos: number, tops: number[], max: number): number {
   return t[k] + (t[k + 1] - t[k]) * (p - k)
 }
 
-/** Which nav item to highlight: switches as a section arrives, not halfway. */
+/** Which nav item to highlight: switches once a section is 85% of the way in (pos + 0.15), not halfway. */
 export function activeSection(pos: number, n: number): number {
   return Math.max(0, Math.min(n - 1, Math.floor(pos + 0.15)))
 }
