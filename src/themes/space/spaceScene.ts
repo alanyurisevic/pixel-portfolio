@@ -56,7 +56,8 @@ function layoutFor(w: number, h: number): Layout {
   const portrait = h > w * 1.1
   const spacing = Math.max(w, 160) * 1.15
   if (portrait) {
-    return { portrait, spacing, anchorX: w * 0.5, cy: Math.round(h * 0.22), r: Math.round(Math.min(w * 0.34, h * 0.15)), shipX: w * 0.5 - SHIP[0].length / 2, shipY: h * 0.42 }
+    // Leave the top ~80px for the HUD + star-map row, and the bottom half for the panel.
+    return { portrait, spacing, anchorX: w * 0.5, cy: Math.round(h * 0.24), r: Math.round(Math.min(w * 0.3, h * 0.1)), shipX: w * 0.5 - SHIP[0].length / 2, shipY: h * 0.37 }
   }
   return { portrait, spacing, anchorX: w * 0.78, cy: Math.round(h * 0.5), r: Math.round(h * 0.28), shipX: w * 0.5 - SHIP[0].length / 2, shipY: h * 0.56 }
 }
@@ -105,8 +106,14 @@ export function createSpaceScene(): Scene {
     // Velocity in stops per second, from the story position itself.
     const vel = lastPos < 0 ? 0 : (s.pos - lastPos) / Math.max(dt, 1 / 240)
     lastPos = s.pos
-    smoothVel += (vel - smoothVel) * Math.min(1, dt * 6)
-    thrust += (Math.min(1, Math.abs(smoothVel) / 1.2) - thrust) * Math.min(1, dt * 6)
+    if (s.reduced) {
+      // No eased thrust, flame growth or speed streaks: only the facing direction follows the scroll.
+      if (vel !== 0) smoothVel = vel
+      thrust = 0
+    } else {
+      smoothVel += (vel - smoothVel) * Math.min(1, dt * 6)
+      thrust += (Math.min(1, Math.abs(smoothVel) / 1.2) - thrust) * Math.min(1, dt * 6)
+    }
 
     // Sky + nebula from the baked masks: two colour lookups per pixel, no noise.
     const k = Math.min(n - 2, Math.floor(s.pos))
@@ -224,7 +231,7 @@ function renderPlanet(p: PlanetDef, r: number, spin: number, seed: number, at: n
         case 'terra': {
           const v = noise(lon * 2.2 + 10, lat * 3.2, seed) * 0.7 + noise(lon * 6, lat * 7, seed + 3) * 0.3
           if (v > 0.55) tones = p.alt
-          if (Math.abs(lat) > 0.82) tones = POLAR
+          if (Math.abs(lat) > 0.78 + noise(lon * 5, lat * 2, 12) * 0.14) tones = POLAR // ragged ice caps
           break
         }
         case 'rock': {

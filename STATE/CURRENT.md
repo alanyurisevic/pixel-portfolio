@@ -4,24 +4,40 @@
 
 ## Where we are
 
-Plan v2 written (`PLANS/pixel-portfolio.md`), with the cross-model red-team folded in (`REVIEWS/REVIEW-001-plan-redteam.md`). Waiting on the owner's approval to build. Step 1 is mostly built: pixel framebuffer lib, scroll→story hook, content, switcher, app shell, global CSS. The Space scene renderer is written. Nothing has been run or type-checked yet.
+Steps 1–4 are built and verified. Both prototypes run on `bun run dev` (http://localhost:5180, `?theme=space` / `?theme=quest`, switcher bottom-centre or keys 1/2). **Waiting on the owner for Step 5: pick the winner.**
 
 ## Active plan
 
-[PLANS/pixel-portfolio.md](../PLANS/pixel-portfolio.md)
+[PLANS/pixel-portfolio.md](../PLANS/pixel-portfolio.md) (v4)
 
-## Recent decisions
+## Verification results (2026-11-12, real Chrome, DPR 1.5)
 
-- 2026-11-12: code-drawn art, Vercel, placeholder projects, no deadline, switcher prototype-only, same journey on mobile, email + socials, private repo at first deploy.
+- D1: `bun run check` passes (tsc clean, 19/19 unit tests, build ~61 KB JS gzipped). No console errors or warnings across load, full scroll and theme switches.
+- D2: stop on screen (≥ 90% visible), not under the panel, nav or switcher. 14/14 theme × size runs pass at 360×740, 390×844, 844×390, 768×1024, 1280×800, 1920×1080, 3440×1440.
+- D3: switch at story position 2.403 lands at 2.403 in the other theme; reload keeps theme and position.
+- D4: device pixels per art pixel is a whole number at every size above (DPR 1.5). Hysteresis unit-tested. DPR 1/2/3 not emulated (see below).
+- D5: scene render time p95 0.4–4.1 ms across sizes (budget ≤ 4 ms desktop): Space at 1280×800 sits right at the line (3.6–4.1 ms). Frame time NOT measured: Chrome throttles the automation tab to 1 fps, so it needs the owner's `?debug` overlay on real hardware.
+- D6: no horizontal overflow; at every stop the panel is fully on screen and clear of the switcher; HUD clear of the star map.
+- D7: landmarks (header/nav/main), headings in order (no jumps), every section labelled, 5 narration lines, canvas `aria-hidden`, 10 tab stops in a sensible order. Reduced motion: 1 distinct frame out of 60 at 3 positions in both themes (22–60 without it). Contrast: 22/22 token pairs pass AA (lowest 7.12:1).
 
 ## Flagged (went with the default; review in a batch)
 
-- (none yet)
+- **Commit identity.** The first commit used the Windows git identity (work account + work email). For a personal portfolio you may want your personal identity; easy to rewrite before the first push. → default: left as is; alternative: set `user.email` in this repo and amend.
+- **D2 check sharpened.** "Every scroll position" was impossible by design (the next planet flies in from off-screen). The probe now checks within ±0.05 of each stop, needing ≥ 90% of the stop visible and none of it under the panel, nav or switcher. → alternative: a stricter window with less travel between stops.
+- **Quest world bake: ~400 ms one-off block** when the Quest theme loads (first frame only; scrolling afterwards renders in ~0.5 ms). → default: accepted for the prototype; alternative: bake in a Web Worker or in idle chunks in Step 6.
+- **Space ringed planet** is cropped at the right edge on very wide screens (the rings run past the viewport; the sphere is fully visible). → default: accepted; alternative: shrink it on ultrawide.
+- **Layout tweaks made by me** (decide-alone tier): star map moved from mid-right to a top-right row; switcher moves bottom-right on short landscape screens; Quest hero sits lower on screen (68% landscape, 36% portrait); portrait HUD hides distance and fuel; parchment stain circles removed.
+
+## Not yet verified (needs tools or hardware I don't have here)
+
+- Frame time / fps on real devices → owner's phone with `?debug` at the checkpoint
+- DPR 1, 2, 3 emulation (needs DevTools device mode); iOS Safari / Android Chrome → owner's phone
+- Lighthouse accessibility score; Edge and Firefox smoke pass; NVDA read-through → couldn't drive these from this session. Moved to Step 6, not claimed.
 
 ## Known broken / incomplete
 
-- `SpaceTheme.tsx`, `space.css` and the whole Quest theme not written yet; app won't compile until they exist.
+- None blocking the checkpoint.
 
 ## Next session: pick up here
 
-Once the owner approves, start Step 1's remaining list (red-team hardening fixes, storyPos, tokens.css, probes, Vitest, `bun run check`, git init).
+Owner scrolls both themes (desktop, plus phone via `bun run dev --host` with `?debug`) and picks the portfolio theme. Then Step 6.

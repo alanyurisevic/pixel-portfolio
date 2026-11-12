@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, type ReactNode, type MutableRefObject } fro
 import { SECTIONS, type SectionId } from '../content'
 import { PROBES, usePixelCanvas, useReducedMotionRef, useStory } from '../lib/hooks'
 import type { Scene } from '../lib/scene'
+import { storyPos } from '../lib/story'
 import type { ThemeProps } from '../themes/types'
 import { SectionContent } from './Content'
 
@@ -65,6 +66,23 @@ export function Journey({ createScene, narration, stopLabels, navLabel, navClass
         return h >>> 0
       },
       metrics: () => ({ ...metrics.current }),
+      /** Override the reduced-motion preference (probes can't flip the OS setting). */
+      setReduced(v: boolean) { reduced.current = v },
+      /**
+       * Scroll to y and render one frame synchronously. Probes use this so
+       * they don't depend on rAF, which Chrome throttles in background tabs.
+       */
+      step(y: number, t = performance.now() / 1000) {
+        window.scrollTo(0, y)
+        const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+        story.current.pos = storyPos(window.scrollY, sections.current.map((el) => (el ? el.offsetTop : 0)), max)
+        onPosChange(story.current.pos) // same report a real scroll makes
+        const f = frameRef.current
+        if (!f) return null
+        const t0 = performance.now()
+        scene.render(f, t, 1 / 60, { pos: story.current.pos, reduced: reduced.current })
+        return { pos: story.current.pos, ms: performance.now() - t0 }
+      },
     }
     return () => { delete (window as any).__scene }
   }, [scene])

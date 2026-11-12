@@ -6,7 +6,7 @@
 [data-theme='space'] .card { background: #0a1228; }
 
 .hud {
-  position: fixed; top: 12px; left: var(--gutter); right: var(--gutter); z-index: 5;
+  position: fixed; top: 16px; left: var(--gutter); z-index: 5;
   display: flex; gap: 18px; align-items: center; flex-wrap: wrap;
   font-family: var(--font-pixel); font-size: var(--fs-ui); color: var(--hud-ink);
   pointer-events: none; text-shadow: 2px 2px 0 #000;
@@ -14,8 +14,8 @@
 .hud__fuel { width: 120px; height: 10px; border: 2px solid var(--hud-ink); position: relative; }
 .hud__fuel > span { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
 
-.star-map { position: fixed; right: var(--gutter); top: 50%; transform: translateY(-50%); z-index: 6; }
-.star-map ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.star-map { position: fixed; right: var(--gutter); top: 8px; z-index: 6; }
+.star-map ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: row; gap: 6px; }
 .star-map button {
   display: flex; align-items: center; gap: 8px; min-height: 36px;
   font-family: var(--font-pixel); font-size: var(--fs-ui); color: var(--hud-ink);
@@ -30,9 +30,9 @@
 /* Portrait: HUD trimmed, star map becomes a row under the HUD. */
 @media (max-aspect-ratio: 10/11) {
   .hud { gap: 10px; }
-  .hud__fuel { width: 60px; }
-  .star-map { top: 34px; right: auto; left: var(--gutter); transform: none; }
-  .star-map ol { flex-direction: row; gap: 4px; }
+  .hud__fuel, .hud > span:nth-child(2) { display: none; }
+  .star-map { top: 34px; right: auto; left: var(--gutter); }
+  .star-map ol { gap: 4px; }
   .star-map .nav__label { display: none; }
   .star-map button { min-width: 36px; justify-content: center; padding: 6px; }
 }

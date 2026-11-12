@@ -96,7 +96,7 @@ function bakeWorld(): World {
     const mountain = smooth(TRAIL_Y1 - 300, TRAIL_Y1 + 40, y)
     for (let x = 0; x < WORLD_W; x++) {
       let e = noise(x / 48, y / 48, 1) * 0.65 + noise(x / 16, y / 16, 2) * 0.35
-      e += mountain * 0.45
+      e += mountain * 0.3
       const d = trailDistance(x, y)
       // Keep land around the trail and the landmarks.
       if (d < 16) e = e + (0.5 - e) * ((16 - d) / 16) * 0.9
@@ -114,8 +114,8 @@ function bakeWorld(): World {
       else if (e < 0.3) c = e < 0.26 - dz * 0.03 ? C.deep : C.water
       else if (e < 0.34) c = C.shallow
       else if (e < 0.38) c = h1 > 0.9 ? C.sandDark : C.sand
-      else if (mountain > 0.35 && e > 0.88) c = e > 0.98 ? C.snow : h1 > 0.5 ? C.rockLight : C.rock
-      else if (mountain > 0.35 && e > 0.8) c = h1 > 0.6 ? C.rockDark : C.rock
+      else if (mountain > 0.35 && e > 0.86) c = e > 0.97 ? (dz > 0.3 ? C.snow : C.snowShade) : h1 > 0.5 ? C.rockLight : C.rock
+      else if (mountain > 0.35 && e > 0.74) c = h1 > 0.6 ? C.rockDark : noise(x / 5, y / 5, 7) > 0.55 ? C.rockLight : C.rock
       else if (e < 0.64) {
         const g = noise(x / 6, y / 6, 4)
         c = g > 0.7 ? C.grassLight : g < 0.3 ? C.grassDark : C.grass
@@ -232,7 +232,7 @@ function drawTower(f: Frame, x: number, y: number, w: number, h: number) {
 
 // ---------- Scene ----------
 type View = { portrait: boolean; heroFx: number; heroFy: number }
-const viewFor = (w: number, h: number): View => (h > w * 1.1 ? { portrait: true, heroFx: 0.5, heroFy: 0.3 } : { portrait: false, heroFx: 0.6, heroFy: 0.5 })
+const viewFor = (w: number, h: number): View => (h > w * 1.1 ? { portrait: true, heroFx: 0.5, heroFy: 0.36 } : { portrait: false, heroFx: 0.6, heroFy: 0.68 }) // hero low, so tall landmarks above the trail have room
 
 /** One Quest scene per mount; the world bakes once per scene. */
 export function createQuestScene(): Scene {

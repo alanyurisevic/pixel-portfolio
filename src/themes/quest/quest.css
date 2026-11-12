@@ -1,9 +1,7 @@
 [data-theme='quest'] .panel {
   border-width: 4px;
-  box-shadow: 0 0 0 3px #2a1a0c, 6px 6px 0 3px rgba(0, 0, 0, 0.45);
-  background-image:
-    radial-gradient(circle at 12% 18%, rgba(90, 58, 30, 0.08) 0 22px, transparent 23px),
-    radial-gradient(circle at 85% 70%, rgba(90, 58, 30, 0.07) 0 30px, transparent 31px);
+  background-image: linear-gradient(transparent 0 0);
+  box-shadow: inset 0 0 0 3px #e3cf98, 0 0 0 3px #2a1a0c, 6px 6px 0 3px rgba(0, 0, 0, 0.45);
 }
 [data-theme='quest'] .panel h1,
 [data-theme='quest'] .panel h2 { color: #5a1f12; }

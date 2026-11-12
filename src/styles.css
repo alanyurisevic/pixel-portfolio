@@ -45,6 +45,8 @@ a { color: inherit; }
   position: sticky;
   top: 12vh;
   width: min(520px, 44vw);
+  max-height: calc(88vh - 124px);
+  overflow: auto;
   margin-left: max(var(--gutter), 4vw);
   padding: 20px 22px;
   background: var(--panel-bg);
@@ -86,7 +88,7 @@ a { color: inherit; }
 
 /* Short landscape (e.g. phone on its side). */
 @media (max-height: 500px) and (orientation: landscape) {
-  .panel { top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+  .panel { top: 16px; max-height: calc(100vh - 84px); overflow: auto; }
 }
 
 /* Portrait: scene on top, panel docked at the bottom. */
@@ -125,4 +127,10 @@ a { color: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   .btn:hover, .btn:active { transform: none; }
+}
+
+/* Short landscape: switcher moves bottom-right so it never sits on the left-docked panel. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .switcher { left: auto; right: 12px; transform: none; }
+  [data-theme='space'] .panel { margin-top: 0; }
 }

@@ -3,7 +3,7 @@
 // position along it is by arc length, so the hero walks at an even pace.
 
 export const WORLD_W = 480
-export const WORLD_H = 1300
+export const WORLD_H = 1420 // room below the trail end so the camera never clamps at Dragon Peak
 export const TRAIL_Y0 = 56
 export const TRAIL_Y1 = 1170
 export const STOP_COUNT = 5

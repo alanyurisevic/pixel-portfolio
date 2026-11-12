@@ -1,6 +1,6 @@
 # Plan: Pixel-Art Portfolio (two prototypes → one real site)
 
-**Status:** Reviewed (red-team integrated, awaiting owner approval to build)
+**Status:** In Progress (Steps 1–4 done; at the Step 5 checkpoint)
 **Created:** 2026-11-12
 **Author:** Owner + PlanForge
 **Project:** pixel-portfolio (this repo)
@@ -281,4 +281,5 @@ Serial. AI time for Steps 1–4 is about 5–7 hours. Steps 2 and 3 are independ
 
 - v1 (2026-11-12): created by PlanForge. Discovery and decisions from the owner's answers (code-drawn art, Vercel, placeholder projects, no deadline, prototype-only switcher, same journey on mobile, email + socials, private repo at first deploy).
 - v2 (2026-11-12): cross-model red-team integrated (`REVIEWS/REVIEW-001-plan-redteam.md`, GPT-5.4). 7 critical, 8 important and 4 worth-considering findings, all adopted except as noted: C1 perf ladder + render budget, layer caching moved into Step 2; C2 reduced-motion bug fix; C3 per-mount scene state; C4 exact story-position restore; C5 viewport/bfcache handling; C6 landmarks + narration + labelled scroll region; C7 scoped `image-rendering`; I2/P3 deterministic D2–D6 probes; I3 browser support (decision 25); I4 device-pixel scale + hysteresis; I5 `tokens.css`; I6 opaque panels; I7 extra states in DESIGN-MAP; I8 one failure rule; W1/W2 hardening; W4 short-landscape + ultrawide sizes. **Partly rebutted:** I1. Estimates are AI-pace per PlanForge calibration; Steps 1 and 3 widened by 1 hr each, and the "no deadline" constraint means a slipped estimate costs nothing. **Rebutted:** W3. Every browser on every target device is little-endian; one `rgb()` comment documents it.
+- v4 (2026-11-12): Steps 1–4 built. D2's probe sharpened (flagged in STATE): checked within ±0.05 of each stop, ≥ 90% visible. Probes run through a dev-only synchronous `__scene.step()` because Chrome throttles the automation tab to 1 fps. Edge/Firefox, NVDA, Lighthouse and DPR emulation moved to Step 6 (not claimed).
 - v3 (2026-11-12): owner changed decision 13. The losing theme is kept as a standalone showcase page (`/worlds/<name>/`) instead of being deleted. Step 7 is now "split the two worlds"; D9 covers both pages; `prototype-v1` tag preserves the switcher build.
