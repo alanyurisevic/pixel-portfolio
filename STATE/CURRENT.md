@@ -54,3 +54,15 @@ Owner scrolls both themes (desktop, plus phone via `bun run dev --host` with `?d
 - Keyboard: focusing a link inside a hidden panel travels to its stop and docks it.
 - Console: no errors across load, full scrub both directions, and theme switch.
 - Render: p95 0.5–3.9 ms; max single frame 11.4 ms (Space 1920×1080).
+
+## Step 4c verification (2026-11-12): five worlds
+
+- New themes: Level (key 3), City (key 4), Machine (key 5). Switcher now 1–5; under 900px wide it shows numbers plus the active theme's name.
+- `bun run check`: 28/28 tests, types clean, build OK.
+- D2 + D6 + D10 at 7 sizes × 5 themes: 35/35 (re-run for Space and Quest after the switcher got wider).
+- D12: 39/39 positions identical from either scroll direction, in every theme.
+- Render p95 at 1280×800: Space 3.7–4.5 ms (flag: just over the 4 ms budget on one run), Quest 0.6, Level 1.3, City 3.4, Machine 0.7.
+- Contrast: 29 new token pairs pass AA after making the Level HUD dark-on-sky (was 2.52:1).
+- Landmarks, heading order, labelled sections, narration lines: correct in all five. No console errors across key switching 1–5 and full scrubs.
+- Contact sheets of every new beat: screenshot-1794523877908-9 through screenshot-1794523954094-15 in `C:\Users\alany\AppData\Local\Temp\claude-chrome-screenshots-UScS4d\`.
+- Flags: Level/City portrait ground line raised to 38% height (a 360px phone put landmarks under the panel); Level hero framed at 70% across on landscape. The Space render p95 is over budget on one run; trim planet re-renders in Step 6 if the phone check agrees.

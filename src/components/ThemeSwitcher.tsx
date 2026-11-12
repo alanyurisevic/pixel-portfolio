@@ -3,10 +3,13 @@ import { useEffect } from 'react'
 export const THEMES = [
   { id: 'space', label: 'Space', key: '1' },
   { id: 'quest', label: 'Quest', key: '2' },
+  { id: 'level', label: 'Level', key: '3' },
+  { id: 'city', label: 'City', key: '4' },
+  { id: 'machine', label: 'Machine', key: '5' },
 ] as const
 export type ThemeId = (typeof THEMES)[number]['id']
 
-/** Floating design switcher: click a theme, or press 1 / 2. */
+/** Floating design switcher: click a theme, or press 1–5. */
 export function ThemeSwitcher({ current, onChange }: { current: ThemeId; onChange: (t: ThemeId) => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -29,10 +32,11 @@ export function ThemeSwitcher({ current, onChange }: { current: ThemeId; onChang
           type="button"
           className="switcher__btn"
           aria-pressed={current === t.id}
+          aria-label={`${t.label} design (key ${t.key})`}
           onClick={() => onChange(t.id)}
           title={`${t.label} (press ${t.key})`}
         >
-          <kbd>{t.key}</kbd> {t.label}
+          <kbd>{t.key}</kbd> <span className="switcher__name">{t.label}</span>
         </button>
       ))}
     </div>

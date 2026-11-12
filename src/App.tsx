@@ -3,6 +3,10 @@ import { ThemeSwitcher, THEMES, type ThemeId } from './components/ThemeSwitcher'
 
 const SpaceTheme = lazy(() => import('./themes/space/SpaceTheme'))
 const QuestTheme = lazy(() => import('./themes/quest/QuestTheme'))
+const LevelTheme = lazy(() => import('./themes/level/LevelTheme'))
+const CityTheme = lazy(() => import('./themes/city/CityTheme'))
+const MachineTheme = lazy(() => import('./themes/machine/MachineTheme'))
+const VIEWS: Record<ThemeId, typeof SpaceTheme> = { space: SpaceTheme, quest: QuestTheme, level: LevelTheme, city: CityTheme, machine: MachineTheme }
 
 const POS_KEY = 'portfolio-pos'
 
@@ -49,7 +53,7 @@ export default function App() {
   return (
     <>
       <Suspense fallback={<div className="loading">LOADING…</div>}>
-        {theme === 'space' ? <SpaceTheme key="space" {...props} /> : <QuestTheme key="quest" {...props} />}
+        {(() => { const View = VIEWS[theme]; return <View key={theme} {...props} /> })()}
       </Suspense>
       <ThemeSwitcher current={theme} onChange={setTheme} />
     </>

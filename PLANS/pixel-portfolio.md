@@ -1,6 +1,6 @@
 # Plan: Pixel-Art Portfolio (two prototypes → one real site)
 
-**Status:** In Progress (Steps 1–4b done; at the Step 5 checkpoint)
+**Status:** In Progress (Steps 1–4c done; at the Step 5 checkpoint)
 **Created:** 2026-11-12
 **Author:** Owner + PlanForge
 **Project:** pixel-portfolio (this repo)
@@ -122,6 +122,14 @@
 - **Acceptance criteria:** D1–D7 still pass. **D10:** at each stop the panel is fully docked (opacity 1, no transform), and 0.3 stops before each stop it's hidden. During each panel's emerge window its centre moves monotonically from the source point to the docked spot (probe at 8 samples). **D11:** each beat is visible in a screenshot at its key moment (meteor near miss, laser exchange, explosion, beam link; slime slash, chest open, skeleton crumble, dragon fire blocked), reviewed by the owner at the checkpoint. **D12:** scrubbing is deterministic: the same story position gives the same frame hash regardless of the direction you scrolled from (reduced-motion mode, so idle animation doesn't interfere).
 - **Estimated size:** < 1 day AI time
 - **Parallelism note:** serial
+
+### Step 4c — Three more worlds (owner request, v6)
+- **Scope:** The other three brainstorm concepts, built the same way as Step 4b (scroll-scrubbed beats, panels bursting from the world) and added to the switcher (keys 1–5).
+  - **Level** (side-scroller): an original coder in a hoodie runs a level. He jumps a pit, stomps a bug (About), bumps three item blocks (Projects, from the last coin), lands on a platform of power-up crystals (Skills), jumps a spiky bot, and reaches a portal gate with fireworks (Contact).
+  - **City** (sunrise to midnight): a skater ollies a hydrant, gets coffee at the café (About), watches an office tower light up floor by floor (Projects), and kickflips a puddle as a neon `</>` sign flickers on at dusk (Skills). Then he grinds a rail, and a phone booth rings at midnight (Contact). The sky, sun, moon, stars, window lights and streetlamps all follow the story position; the HUD is a clock.
+  - **Machine** (vertical): Bit the robot is clicked by the cursor, dives through the address bar onto a page (About from the h1), and hops down the DOM tree to `<section>` (Projects). It zaps a bug on the event loop, rides the data bus into the CPU as the cores light up (Skills), then slides along the circuit traces to the network port, which streams packets (Contact).
+- **Acceptance criteria:** D1–D7 and D10–D12 pass for all five themes; no regressions in Space or Quest.
+- **Estimated size:** < 1 day AI time
 
 ### Step 5 — CHECKPOINT: owner picks the winner
 - **Scope:** I present screenshots and a short summary of D1–D7 results. The owner scrolls both on desktop (`bun run dev`) and on their phone (`bun run dev --host`, same Wi-Fi). They pick a theme and list any changes. On the phone they open `?debug` and read the fps overlay (D5 on real hardware), and note anything broken in their phone's browser (D7b).
@@ -289,6 +297,7 @@ Serial. AI time for Steps 1–4 is about 5–7 hours. Steps 2 and 3 are independ
 
 ## Changelog
 
+- v6 (2026-11-12): Step 4c, three more worlds (Level, City, Machine) built and verified; switcher now 1–5.
 - v5 (2026-11-12): Step 4b added at the owner's request (interactive beats, panels burst from the world). Owner picks: scroll-scrubbed; all three Space beats; all four Quest beats incl. dragon fight; pop-out-then-dock panels. Built and verified (D10–D12 added).
 - v1 (2026-11-12): created by PlanForge. Discovery and decisions from the owner's answers (code-drawn art, Vercel, placeholder projects, no deadline, prototype-only switcher, same journey on mobile, email + socials, private repo at first deploy).
 - v2 (2026-11-12): cross-model red-team integrated (`REVIEWS/REVIEW-001-plan-redteam.md`, GPT-5.4). 7 critical, 8 important and 4 worth-considering findings, all adopted except as noted: C1 perf ladder + render budget, layer caching moved into Step 2; C2 reduced-motion bug fix; C3 per-mount scene state; C4 exact story-position restore; C5 viewport/bfcache handling; C6 landmarks + narration + labelled scroll region; C7 scoped `image-rendering`; I2/P3 deterministic D2–D6 probes; I3 browser support (decision 25); I4 device-pixel scale + hysteresis; I5 `tokens.css`; I6 opaque panels; I7 extra states in DESIGN-MAP; I8 one failure rule; W1/W2 hardening; W4 short-landscape + ultrawide sizes. **Partly rebutted:** I1. Estimates are AI-pace per PlanForge calibration; Steps 1 and 3 widened by 1 hr each, and the "no deadline" constraint means a slipped estimate costs nothing. **Rebutted:** W3. Every browser on every target device is little-endian; one `rgb()` comment documents it.

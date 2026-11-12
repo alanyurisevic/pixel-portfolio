@@ -1,0 +1,6 @@
+[data-theme='level'] .panel { border-width: 4px; box-shadow: 6px 6px 0 #1a1a2a; }
+[data-theme='level'] .panel h1, [data-theme='level'] .panel h2 { color: #b8321f; text-shadow: 2px 2px 0 #ffd23f; }
+[data-theme='level'] .narration::before { content: '★ '; }
+[data-theme='level'] .card { background: #fff3c4; border-color: #1a1a2a; }
+[data-theme='level'] .btn { background: #ffd23f; border-color: #1a1a2a; color: #1a1a2a !important; }
+[data-theme='level'] .ticker { text-shadow: 2px 2px 0 #ffffff; }
