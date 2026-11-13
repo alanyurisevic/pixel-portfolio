@@ -98,3 +98,9 @@ Owner scrolls both themes (desktop, plus phone via `bun run dev --host` with `?d
 - Fix: sub-pixel camera (scenes draw on whole art pixels; `Scene.subpixel()` reports the remainder and Journey shifts the canvas by it in whole device pixels; canvas has a 1-art-px margin). Quest autoplay slowed to 0.09 stops/s (Space stays 0.13). Re-measured: an even 5–6 device px per frame, no 8 px jumps. Live check: canvas offsets move in 1-device-px steps.
 - Quest text boxes: pixel-art parchment scroll drawn in code (`themes/quest/scrollArt.ts`) used as a CSS 9-slice border-image at 3 CSS px per art pixel: mottled tan paper, ragged dark outline, rolled cylinders top and bottom with hand-drawn curl caps (reference: owner's Pinterest pin "8 bit pixel art medieval paper scroll"). Paper colour now #f1c27e; 12/12 text contrast pairs pass AA.
 - Checks: 50/50 tests; Quest 7/7 sizes, Space spot check 3/3; D12 39/39 both; no console errors.
+
+## Revision 2026-11-12: Quest autoplay removed; scrolls redrawn to the reference
+
+- Autoplay is Space-only (owner: Quest still looked blurry in motion even with the sub-pixel camera). Switching to Quest turns autoplay off; Quest's toolbar shows only Read-as-a-page. The sub-pixel camera stays (it smooths manual scrolling too).
+- Scroll art redrawn after studying the reference at 5x: crisp single dark outline with notches and an aged band inside; cylinder rolls shaded light-top/dark-bottom with speckles; left end capped and sticking out past the paper, right end with the paper's edge curling up into the roll. Fixed: tan fallback background no longer shows outside the outline; the aged band no longer repeats as stripes across the tiled middle (it lives in the edge slices).
+- Checks: 50/50 tests; Quest 7/7 sizes; Space spot check 2/2; D12 39/39 both; no console errors.

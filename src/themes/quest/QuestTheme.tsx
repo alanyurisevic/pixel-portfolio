@@ -20,7 +20,6 @@ export default function QuestTheme(props: ThemeProps) {
       stopLabels={STOPS}
       navLabel="Quest log"
       navClass="quest-log"
-      autoplaySpeed={0.09}
       artLongEdge={240}
     />
   )

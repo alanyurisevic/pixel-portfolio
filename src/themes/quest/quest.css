@@ -2,10 +2,10 @@
    1 art pixel = 3 CSS px: top/bottom slices are 11 art px (the rolls), sides 8. */
 [data-theme='quest'] .panel {
   border-style: solid;
-  border-color: #6b3a1e;               /* fallback until the art is ready */
+  border-color: transparent;
   border-width: 33px 24px;
   border-image: var(--scroll-img) 11 8 fill / 33px 24px / 0 repeat;
-  background: #f1c27e;                 /* fallback; the image's centre fill covers it */
+  background: none;                    /* nothing may show outside the drawn outline */
   box-shadow: none;
   padding: 2px 6px;
   image-rendering: pixelated;

@@ -57,7 +57,9 @@ export default function App() {
 
   // Autoplay: the story scrolls itself, holding at each text box; the visitor can pause, or take over by scrolling.
   const [auto, setAuto] = useState({ on: false, paused: false })
-  const storyWorld = theme === 'space' || theme === 'quest'
+  // Autoplay is offered on Space only (owner, 2026-11-12: Quest's map reads as blurry in motion).
+  const storyWorld = theme === 'space'
+  useEffect(() => { if (theme !== 'space') setAuto({ on: false, paused: false }) }, [theme])
   const onAutoplayEvent = useCallback((e: 'finished' | 'interrupted') => {
     setAuto((a) => (e === 'finished' ? { on: false, paused: false } : { ...a, paused: true }))
   }, [])
