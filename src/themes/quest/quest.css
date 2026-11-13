@@ -1,33 +1,45 @@
-/* ---- Paper scrolls: parchment between two wooden rollers with brass end caps ---- */
+/* ---- Paper scrolls: one sheet of parchment, its top edge curled back and its bottom edge curled up ---- */
 [data-theme='quest'] .panel {
   border: 0;
-  margin-top: 14px; /* room for the top roller */
-  padding: 20px 26px 18px;
+  margin-top: 22px; /* room for the top curl */
+  padding: 22px 26px 22px;
   background-color: #f1e2b8;
-  /* Stepped shading, pixel-art style: darker paper where it curls under each roller, aged side edges. */
+  /* Aged edges in stepped (pixel-style) shading; a soft shadow just under the top curl and above the bottom one. */
   background-image:
-    linear-gradient(180deg, #b89a5e 0 3px, #d4b97e 3px 6px, #e6d3a2 6px 9px, transparent 9px calc(100% - 9px), #e6d3a2 calc(100% - 9px) calc(100% - 6px), #d4b97e calc(100% - 6px) calc(100% - 3px), #b89a5e calc(100% - 3px)),
-    linear-gradient(90deg, #d9c08a 0 3px, #e8d6a8 3px 6px, transparent 6px calc(100% - 6px), #e8d6a8 calc(100% - 6px) calc(100% - 3px), #d9c08a calc(100% - 3px));
-  box-shadow: 6px 8px 0 rgba(0, 0, 0, 0.4);
+    linear-gradient(180deg, #d9c38c 0 3px, #e8d6a8 3px 6px, transparent 6px calc(100% - 6px), #e8d6a8 calc(100% - 6px) calc(100% - 3px), #d9c38c calc(100% - 3px)),
+    linear-gradient(90deg, #dcc690 0 3px, #ebdcb2 3px 6px, transparent 6px calc(100% - 6px), #ebdcb2 calc(100% - 6px) calc(100% - 3px), #dcc690 calc(100% - 3px));
+  box-shadow: 6px 8px 0 rgba(0, 0, 0, 0.35);
 }
 [data-theme='quest'] .panel::before,
 [data-theme='quest'] .panel::after {
   content: '';
   position: absolute;
-  left: -14px;
-  right: -14px;
-  height: 16px;
+  left: -8px;
+  right: -8px;
+  height: 28px;
+  border-radius: 14px;
   pointer-events: none;
-  /* Brass caps on each end, over a round wooden dowel (stepped highlight). */
-  background:
-    linear-gradient(90deg, #6a4a10 0 2px, #e8b84a 2px 6px, #c89a1a 6px 10px, #7a5a14 10px 12px, transparent 12px calc(100% - 12px), #7a5a14 calc(100% - 12px) calc(100% - 10px), #c89a1a calc(100% - 10px) calc(100% - 6px), #e8b84a calc(100% - 6px) calc(100% - 2px), #6a4a10 calc(100% - 2px)),
-    linear-gradient(180deg, #3a2410 0 2px, #6a4424 2px 5px, #a8743e 5px 8px, #8a5a2a 8px 12px, #5a3a1e 12px 14px, #3a2410 14px);
-  box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.45);
 }
-[data-theme='quest'] .panel::before { top: -10px; }
-[data-theme='quest'] .panel::after { bottom: -10px; }
+/* Top curl: the paper rolls back over itself, so the light catches the top and the underside is in shadow. */
+[data-theme='quest'] .panel::before {
+  top: -19px;
+  background:
+    radial-gradient(circle at 14px 50%, #8a6a3a 0 2px, #f1e2b8 2px 4px, #c9ad72 4px 6px, #f1e2b8 6px 8px, #c9ad72 8px 9px, #f6ead0 9px 11px, #a8874e 11px 12px, transparent 12.5px),
+    radial-gradient(circle at calc(100% - 14px) 50%, #8a6a3a 0 2px, #f1e2b8 2px 4px, #c9ad72 4px 6px, #f1e2b8 6px 8px, #c9ad72 8px 9px, #f6ead0 9px 11px, #a8874e 11px 12px, transparent 12.5px),
+    linear-gradient(180deg, #c9ad72 0 2px, #fdf4d8 2px 8px, #f3e4bc 8px 14px, #e0c992 14px 19px, #c4a466 19px 24px, #9a7a44 24px);
+  box-shadow: 0 3px 0 rgba(110, 80, 30, 0.35);
+}
+/* Bottom curl: the paper rolls up toward you, so the shadow sits where it leaves the sheet. */
+[data-theme='quest'] .panel::after {
+  bottom: -19px;
+  background:
+    radial-gradient(circle at 14px 50%, #8a6a3a 0 2px, #f1e2b8 2px 4px, #c9ad72 4px 6px, #f1e2b8 6px 8px, #c9ad72 8px 9px, #f6ead0 9px 11px, #a8874e 11px 12px, transparent 12.5px),
+    radial-gradient(circle at calc(100% - 14px) 50%, #8a6a3a 0 2px, #f1e2b8 2px 4px, #c9ad72 4px 6px, #f1e2b8 6px 8px, #c9ad72 8px 9px, #f6ead0 9px 11px, #a8874e 11px 12px, transparent 12.5px),
+    linear-gradient(180deg, #9a7a44 0 3px, #c4a466 3px 8px, #e0c992 8px 13px, #f3e4bc 13px 19px, #fdf4d8 19px 25px, #c9ad72 25px);
+  box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.35);
+}
 @media (max-aspect-ratio: 10/11) {
-  [data-theme='quest'] .panel { bottom: 88px; margin-top: 0; }
+  [data-theme='quest'] .panel { bottom: 98px; margin-top: 0; }
 }
 .read-mode[data-theme='quest'] .panel { margin: 40px auto; }
 [data-theme='quest'] .panel h1,

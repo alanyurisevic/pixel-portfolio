@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, type ReactNode, type MutableRefObject } fro
 import { SECTIONS, type SectionId } from '../content'
 import { PROBES, usePixelCanvas, useReducedMotionRef, useStory } from '../lib/hooks'
 import { captionAt, type Scene, type StoryLine } from '../lib/scene'
-import { panelState, storyPos } from '../lib/story'
+import { autoplayStart, autoplayStep, panelState, scrollForPos, storyPos, type AutoplayState } from '../lib/story'
 import type { ThemeProps } from '../themes/types'
 import { SectionContent } from './Content'
 
@@ -26,7 +26,7 @@ type Props = ThemeProps & {
  */
 const readMode = () => document.documentElement.classList.contains('read-mode')
 
-export function Journey({ createScene, script, narration, stopLabels, navLabel, navClass, overlay, initialPos, onPosChange, artLongEdge }: Props) {
+export function Journey({ createScene, script, narration, stopLabels, navLabel, navClass, overlay, initialPos, onPosChange, artLongEdge, autoplay, onAutoplayEvent }: Props) {
   const scene = useMemo(createScene, [createScene])
   const firstFactory = useRef(createScene)
   if (import.meta.env.DEV && firstFactory.current !== createScene) {
@@ -39,6 +39,46 @@ export function Journey({ createScene, script, narration, stopLabels, navLabel, 
   const reduced = useReducedMotionRef()
   const { sections, story, active, goTo } = useStory(SECTIONS.length, initialPos, onPosChange)
   const input = useRef({ pos: 0, reduced: false })
+
+  // ---- Autoplay: scroll the story ourselves, holding at each text box (see autoplayStep). ----
+  const playing = !!autoplay?.on && !autoplay.paused
+  const eventRef = useRef(onAutoplayEvent)
+  eventRef.current = onAutoplayEvent
+  useEffect(() => {
+    if (!playing) return
+    let state: AutoplayState = autoplayStart(story.current.pos)
+    let raf = 0, prev = performance.now()
+    const tick = (now: number) => {
+      const dt = Math.min(0.25, (now - prev) / 1000) // a backgrounded tab can't make it jump
+      prev = now
+      state = autoplayStep(state, dt, SECTIONS.length)
+      const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+      window.scrollTo(0, scrollForPos(state.pos, sections.current.map((el) => (el ? el.offsetTop : 0)), max))
+      if (state.done) { eventRef.current?.('finished'); return }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    // The visitor taking over pauses autoplay: wheel, touch, or a scrolling key.
+    const SCROLL_KEYS = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' ']
+    const interrupt = (e: Event) => {
+      if (e instanceof KeyboardEvent && !SCROLL_KEYS.includes(e.key)) return
+      eventRef.current?.('interrupted')
+    }
+    window.addEventListener('wheel', interrupt, { passive: true })
+    window.addEventListener('touchstart', interrupt, { passive: true })
+    window.addEventListener('keydown', interrupt)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('wheel', interrupt)
+      window.removeEventListener('touchstart', interrupt)
+      window.removeEventListener('keydown', interrupt)
+    }
+  }, [playing])
+  /** Nav jumps pause autoplay first, so the two never fight over the scroll position. */
+  const navTo = (k: number) => {
+    if (playing) eventRef.current?.('interrupted')
+    goTo(k)
+  }
   const panels = useRef<(HTMLDivElement | null)[]>([])
   const docks = useRef<{ x: number; y: number }[]>([])
   const applied = useRef<string[]>([])
@@ -175,7 +215,7 @@ export function Journey({ createScene, script, narration, stopLabels, navLabel, 
           <ol>
             {SECTIONS.map((id, k) => (
               <li key={id}>
-                <button type="button" aria-current={active === k ? 'true' : undefined} onClick={() => goTo(k)}>
+                <button type="button" aria-current={active === k ? 'true' : undefined} onClick={() => navTo(k)}>
                   <span className="nav__num" aria-hidden="true">{k + 1}</span>
                   <span className="nav__label">{stopLabels[id]}</span>
                   <span className="visually-hidden">: {id}</span>

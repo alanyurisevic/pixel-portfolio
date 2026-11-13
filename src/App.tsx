@@ -55,17 +55,44 @@ export default function App() {
     try { localStorage.setItem('portfolio-read', reading ? '1' : '0') } catch { /* ignore */ }
   }, [reading])
 
-  const props = { initialPos: pos.current, onPosChange }
+  // Autoplay: the story scrolls itself, holding at each text box; the visitor can pause, or take over by scrolling.
+  const [auto, setAuto] = useState({ on: false, paused: false })
+  const storyWorld = theme === 'space' || theme === 'quest'
+  const onAutoplayEvent = useCallback((e: 'finished' | 'interrupted') => {
+    setAuto((a) => (e === 'finished' ? { on: false, paused: false } : { ...a, paused: true }))
+  }, [])
+  const toggleAuto = () => {
+    if (auto.on) { setAuto({ on: false, paused: false }); return }
+    if (pos.current >= 3.98) window.scrollTo(0, 0) // finished last time: start the tour again from the top
+    setReading(false)
+    setAuto({ on: true, paused: false })
+  }
+
+  const props = { initialPos: pos.current, onPosChange, autoplay: auto, onAutoplayEvent }
 
   return (
     <>
       <Suspense fallback={<div className="loading">LOADING…</div>}>
         {(() => { const View = VIEWS[theme]; return <View key={theme} {...props} /> })()}
       </Suspense>
-      <button type="button" className="read-toggle" aria-pressed={reading} onClick={() => setReading((r) => !r)}>
-        {reading ? '▶ Play the story' : '☰ Read as a page'}
-      </button>
-      <ThemeSwitcher current={theme} onChange={setTheme} />
+      <div className="toolbar">
+        <ThemeSwitcher current={theme} onChange={setTheme} />
+        <div className="controls" role="group" aria-label="Story controls">
+          {storyWorld && !reading && (
+            <button type="button" className="tool-btn autoplay-toggle" aria-pressed={auto.on} onClick={toggleAuto} aria-label="Autoplay" title="Autoplay">
+              <span aria-hidden="true">⟳</span><span className="tool-label"> Autoplay</span>
+            </button>
+          )}
+          {storyWorld && !reading && auto.on && (
+            <button type="button" className="tool-btn autoplay-pause" aria-pressed={auto.paused} onClick={() => setAuto((a) => ({ ...a, paused: !a.paused }))} aria-label={auto.paused ? 'Resume' : 'Pause'} title={auto.paused ? 'Resume' : 'Pause'}>
+              <span aria-hidden="true">{auto.paused ? '▶' : '❚❚'}</span><span className="tool-label">{auto.paused ? ' Resume' : ' Pause'}</span>
+            </button>
+          )}
+          <button type="button" className="tool-btn read-toggle" aria-pressed={reading} onClick={() => { setReading((r) => !r); setAuto({ on: false, paused: false }) }} aria-label={reading ? 'Play the story' : 'Read as a page'} title={reading ? 'Play the story' : 'Read as a page'}>
+            <span aria-hidden="true">{reading ? '▶' : '☰'}</span><span className="tool-label">{reading ? ' Play the story' : ' Read as a page'}</span>
+          </button>
+        </div>
+      </div>
     </>
   )
 }

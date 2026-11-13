@@ -83,3 +83,11 @@ Owner scrolls both themes (desktop, plus phone via `bun run dev --host` with `?d
 - Engine: panel content now scrolls in `.panel__body` so themes can decorate the panel box (all five worlds re-checked).
 - Checks: 46/46 tests; D2+D6+D10 14/14 Space and 14/14 Quest; D12 39/39 both; D13 14/14 both; D14 all captions; D18 ok; hidden worlds 2 sizes each ok; no console errors. Render p95 at 1280×800: cockpit 3.3–3.8 ms (budget 4 ms, close), transitions 5 ms (budget 6 ms).
 - Flags: the D2 probe now measures where a panel docks (transform cleared) rather than mid-burst; Quest stop 4's rect is now the hoard scene (Codex, gold, dragon) instead of the whole mountain, which at the closer zoom reaches under the quest log.
+
+## Revision 2026-11-12: autoplay + curled paper scrolls
+
+- Autoplay (Space and Quest): toolbar toggle (⟳ Autoplay); travels at 0.13 stops/s, holds 2.5 s on every text box (including the first), finishes on the last box and switches itself off. Pause/Resume button appears while it's on. Wheel, touch, scroll keys or a nav click pause it (the visitor takes over). Pure stepper `autoplayStep` in `lib/story.ts`, unit-tested (holds at all 5 boxes, never skips, frame-rate independent). Turning on Read-as-a-page stops autoplay.
+- Toolbar: the design switcher, autoplay, pause and read-mode buttons now share one bottom bar (icons only under 1100px wide).
+- Quest text boxes: parchment sheet with its top edge curled back and bottom edge curled up (spiral ends), replacing the wooden rollers.
+- Checks: 50/50 tests; live autoplay run (holds at box, travels, pause holds, resume moves, wheel pauses, finishes at 4 and turns off); D2+D6+D10 14/14 both worlds; D12 39/39; D13 14/14; D14 all captions; D18 ok; no console errors.
+- Flag: Space render p95 at 1280×800 measured 3.3–4.2 ms across runs (budget 4 ms). Real-device check with `?debug` will tell if it needs trimming.

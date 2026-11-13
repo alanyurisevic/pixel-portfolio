@@ -59,3 +59,37 @@ export function panelState(k: number, pos: number, n: number): PanelState {
   if (pos < k + T.exitTo) return { phase: 'exit', p: q((pos - (k + T.exitFrom)) / (T.exitTo - T.exitFrom)) }
   return { phase: 'hidden', p: 0 }
 }
+
+// ===================== Autoplay =====================
+/** Autoplay pace: story stops per second while travelling, and seconds to hold at each text box. */
+export const AUTOPLAY = { speed: 0.13, hold: 2.5 }
+export type AutoplayState = { pos: number; hold: number; done: boolean }
+
+/** Start (or resume) at a position: if we're sitting on a text box, hold there first. */
+export function autoplayStart(pos: number): AutoplayState {
+  const onStop = Math.abs(pos - Math.round(pos)) < 1e-3
+  return { pos, hold: onStop ? AUTOPLAY.hold : 0, done: pos >= 4 - 1e-6 && onStop }
+}
+
+/**
+ * Advance autoplay by dt seconds: travel at a steady pace, stop exactly on the
+ * next text box, hold there, then carry on. Finishes after holding on the last.
+ */
+export function autoplayStep(s: AutoplayState, dt: number, n = 5): AutoplayState {
+  if (s.done) return s
+  let { pos, hold } = s
+  let t = dt
+  while (t > 0) {
+    if (hold > 0) {
+      const used = Math.min(hold, t)
+      hold -= used; t -= used
+      if (hold <= 0 && pos >= n - 1 - 1e-6) return { pos: n - 1, hold: 0, done: true }
+      continue
+    }
+    const next = Math.min(n - 1, Math.floor(pos + 1e-6) + 1)
+    const need = (next - pos) / AUTOPLAY.speed
+    if (need > t) { pos += t * AUTOPLAY.speed; t = 0 }
+    else { pos = next; t -= need; hold = AUTOPLAY.hold }
+  }
+  return { pos, hold, done: false }
+}
