@@ -1,12 +1,9 @@
 import { useEffect } from 'react'
 
-/** All worlds. Only those with `inSwitcher` show in the picker; the rest still load via ?theme=. */
+/** The two worlds, both in the design picker. */
 export const THEMES = [
   { id: 'space', label: 'Space', key: '1', inSwitcher: true },
   { id: 'quest', label: 'Quest', key: '2', inSwitcher: true },
-  { id: 'level', label: 'Level', key: '', inSwitcher: false },
-  { id: 'city', label: 'City', key: '', inSwitcher: false },
-  { id: 'machine', label: 'Machine', key: '', inSwitcher: false },
 ] as const
 export type ThemeId = (typeof THEMES)[number]['id']
 const PICKER = THEMES.filter((t) => t.inSwitcher)

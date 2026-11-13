@@ -1,9 +1,0 @@
-[data-theme='machine'] .panel {
-  background-image: repeating-linear-gradient(0deg, rgba(63, 255, 138, 0.05) 0 1px, transparent 1px 3px);
-  box-shadow: 0 0 10px rgba(63, 255, 138, 0.35), 4px 4px 0 #000;
-}
-[data-theme='machine'] .panel h1, [data-theme='machine'] .panel h2 { color: #3fff8a; }
-[data-theme='machine'] .panel h2::before { content: '<'; opacity: 0.6; }
-[data-theme='machine'] .panel h2::after { content: ' />'; opacity: 0.6; }
-[data-theme='machine'] .narration::before { content: '// '; }
-[data-theme='machine'] .card { background: #0f1a14; border-color: #3fff8a; }

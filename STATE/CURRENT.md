@@ -104,3 +104,9 @@ Owner scrolls both themes (desktop, plus phone via `bun run dev --host` with `?d
 - Autoplay is Space-only (owner: Quest still looked blurry in motion even with the sub-pixel camera). Switching to Quest turns autoplay off; Quest's toolbar shows only Read-as-a-page. The sub-pixel camera stays (it smooths manual scrolling too).
 - Scroll art redrawn after studying the reference at 5x: crisp single dark outline with notches and an aged band inside; cylinder rolls shaded light-top/dark-bottom with speckles; left end capped and sticking out past the paper, right end with the paper's edge curling up into the roll. Fixed: tan fallback background no longer shows outside the outline; the aged band no longer repeats as stripes across the tiled middle (it lives in the edge slices).
 - Checks: 50/50 tests; Quest 7/7 sizes; Space spot check 2/2; D12 39/39 both; no console errors.
+
+## 2026-11-12: Space and Quest are the keepers
+
+- Level, City and Machine deleted at the owner's request (`git rm`; still in git history before this commit). Design picker keeps Space and Quest.
+- Not public yet: `<meta name="robots" content="noindex, nofollow, noarchive">`, `public/robots.txt` (Disallow: /) and an `X-Robots-Tag` header for every path in `vercel.json`. Verified in the built `dist/`.
+- Hosting: not deployed. Waiting on the owner (deploy, repo creation and push are stop-and-ask). `gh` is logged in as the owner's GitHub account; the Vercel CLI is not installed; the repo's commit email is the work address.

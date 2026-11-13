@@ -3,10 +3,7 @@ import { ThemeSwitcher, THEMES, type ThemeId } from './components/ThemeSwitcher'
 
 const SpaceTheme = lazy(() => import('./themes/space/SpaceTheme'))
 const QuestTheme = lazy(() => import('./themes/quest/QuestTheme'))
-const LevelTheme = lazy(() => import('./themes/level/LevelTheme'))
-const CityTheme = lazy(() => import('./themes/city/CityTheme'))
-const MachineTheme = lazy(() => import('./themes/machine/MachineTheme'))
-const VIEWS: Record<ThemeId, typeof SpaceTheme> = { space: SpaceTheme, quest: QuestTheme, level: LevelTheme, city: CityTheme, machine: MachineTheme }
+const VIEWS: Record<ThemeId, typeof SpaceTheme> = { space: SpaceTheme, quest: QuestTheme }
 
 const POS_KEY = 'portfolio-pos'
 
