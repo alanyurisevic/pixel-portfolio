@@ -110,3 +110,9 @@ Owner scrolls both themes (desktop, plus phone via `bun run dev --host` with `?d
 - Level, City and Machine deleted at the owner's request (`git rm`; still in git history before this commit). Design picker keeps Space and Quest.
 - Not public yet: `<meta name="robots" content="noindex, nofollow, noarchive">`, `public/robots.txt` (Disallow: /) and an `X-Robots-Tag` header for every path in `vercel.json`. Verified in the built `dist/`.
 - Hosting: not deployed. Waiting on the owner (deploy, repo creation and push are stop-and-ask). `gh` is logged in as the owner's GitHub account; the Vercel CLI is not installed; the repo's commit email is the work address.
+
+## Hosting (2026-11-12)
+
+- GitHub: private repo `alanyurisevic/pixel-portfolio` (owner's personal account), `main` pushed at fe6be05. All commits authored as the owner's personal identity.
+- This repo authenticates to GitHub through a repo-local credential helper that asks gh for the personal account's token (`gh auth token -u alanyurisevic`), so pushes work while gh's active account stays on the work login. No token is stored in config.
+- Vercel: not connected yet. Owner imports the repo at vercel.com (signing in with the personal GitHub). `vercel.json` sets the build (bun) and the `X-Robots-Tag: noindex` header. After the first deploy: verify the header with `curl -I`, and the live page in Chrome.
