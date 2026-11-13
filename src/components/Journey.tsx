@@ -16,6 +16,8 @@ type Props = ThemeProps & {
   navClass: string
   /** Art pixels across the long edge (default 320). Smaller = chunkier pixels = a closer camera. */
   artLongEdge?: number
+  /** Autoplay pace in stops per second (default AUTOPLAY.speed). */
+  autoplaySpeed?: number
   overlay?: (story: MutableRefObject<{ pos: number }>, active: number) => ReactNode
 }
 
@@ -26,7 +28,7 @@ type Props = ThemeProps & {
  */
 const readMode = () => document.documentElement.classList.contains('read-mode')
 
-export function Journey({ createScene, script, narration, stopLabels, navLabel, navClass, overlay, initialPos, onPosChange, artLongEdge, autoplay, onAutoplayEvent }: Props) {
+export function Journey({ createScene, script, narration, stopLabels, navLabel, navClass, overlay, initialPos, onPosChange, artLongEdge, autoplay, onAutoplayEvent, autoplaySpeed }: Props) {
   const scene = useMemo(createScene, [createScene])
   const firstFactory = useRef(createScene)
   if (import.meta.env.DEV && firstFactory.current !== createScene) {
@@ -51,7 +53,7 @@ export function Journey({ createScene, script, narration, stopLabels, navLabel, 
     const tick = (now: number) => {
       const dt = Math.min(0.25, (now - prev) / 1000) // a backgrounded tab can't make it jump
       prev = now
-      state = autoplayStep(state, dt, SECTIONS.length)
+      state = autoplayStep(state, dt, SECTIONS.length, autoplaySpeed)
       const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
       window.scrollTo(0, scrollForPos(state.pos, sections.current.map((el) => (el ? el.offsetTop : 0)), max))
       if (state.done) { eventRef.current?.('finished'); return }
@@ -125,11 +127,23 @@ export function Journey({ createScene, script, narration, stopLabels, navLabel, 
     })
   }
 
+  /** Glide the canvas by the scene's sub-pixel camera remainder, snapped to whole device pixels. */
+  const shift = useRef('')
+  const applySubpixel = () => {
+    const el = canvas.current
+    if (!el) return
+    const sp = scene.subpixel?.()
+    const m = metrics.current
+    const v = sp ? `translate(${-Math.round(sp.x * m.scale) / m.dpr}px, ${-Math.round(sp.y * m.scale) / m.dpr}px)` : ''
+    if (v !== shift.current) { shift.current = v; el.style.transform = v }
+  }
+
   const { canvas, frameRef, metrics, failed } = usePixelCanvas((f, t, dt) => {
     if (readMode()) return // "Read as a page": no scene, panels in normal flow
     input.current.pos = story.current.pos
     input.current.reduced = reduced.current
     scene.render(f, t, dt, input.current)
+    applySubpixel()
     placePanels(story.current.pos)
   }, artLongEdge)
 
@@ -195,6 +209,7 @@ export function Journey({ createScene, script, narration, stopLabels, navLabel, 
         if (!f) return null
         const t0 = performance.now()
         scene.render(f, t, 1 / 60, { pos: story.current.pos, reduced: reduced.current })
+        applySubpixel()
         const ms = performance.now() - t0
         placePanels(story.current.pos)
         return { pos: story.current.pos, ms }

@@ -392,11 +392,12 @@ function holdPoint(seg: number) {
 }
 
 /** One Quest scene per mount; the world bakes once per scene. Rendering is a pure function of pos. */
-export function createQuestScene(): Scene & { heroPoint(): Pt } {
+export function createQuestScene(): Scene & { heroPoint(): Pt; subpixel(): Pt } {
   let world: World | null = null
   let stop: Rect | null = null
   const sources: (Pt | null)[] = [null, null, null, null, null]
   let heroScreen: Pt = { x: 0, y: 0 }
+  let frac: Pt = { x: 0, y: 0 }
 
   function render(f: Frame, t: number, _dt: number, s: SceneInput) {
     if (!world) world = bakeWorld()
@@ -408,8 +409,10 @@ export function createQuestScene(): Scene & { heroPoint(): Pt } {
     const hero = trailAt(u)
     const holding = isHolding(pos)
 
-    const camX = Math.round(Math.max(0, Math.min(WORLD_W - w, hero.x - w * view.heroFx)))
-    const camY = Math.round(Math.max(0, Math.min(WORLD_H - h, hero.y - h * view.heroFy)))
+    // Camera on whole art pixels; the leftover fraction glides the canvas (Scene.subpixel).
+    const camXf = Math.max(0, Math.min(WORLD_W - w, hero.x - w * view.heroFx)), camYf = Math.max(0, Math.min(WORLD_H - h, hero.y - h * view.heroFy))
+    const camX = Math.floor(camXf), camY = Math.floor(camYf)
+    frac = { x: camXf - camX, y: camYf - camY }
     const X = (wx: number) => Math.round(wx - camX), Y = (wy: number) => Math.round(wy - camY)
     if (w > WORLD_W) f.clear(C.deep)
     f.blit(world.frame, camX, camY)
@@ -588,7 +591,7 @@ export function createQuestScene(): Scene & { heroPoint(): Pt } {
     stop = k === 4 ? { x: end.x + 8 - camX, y: end.y - 16 - camY, w: 36, h: 16 } : { x: sp.x - camX, y: sp.y - camY, w: sp.w, h: sp.h }
   }
 
-  return { render, stopRect: () => stop, sourcePoint: (k) => sources[k] ?? null, heroPoint: () => heroScreen }
+  return { render, stopRect: () => stop, sourcePoint: (k) => sources[k] ?? null, heroPoint: () => heroScreen, subpixel: () => frac }
 }
 
 const RAVEN = ['.kk..', 'kkkky', '.kkk.', '..k..']

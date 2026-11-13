@@ -79,13 +79,16 @@ export function createInteriorView() {
   let stop: Rect | null = null
   const sources: (Pt | null)[] = [null, null, null, null, null]
   let heroScreen: Pt = { x: 0, y: 0 }
+  let frac: Pt = { x: 0, y: 0 }
 
   function render(f: Frame, t: number, pos: number, reduced: boolean) {
     const { w, h } = f
     const time = reduced ? 0 : t
     const v = viewFor(w, h)
     const hero = heroOnPath(pos)
-    const camX = Math.round(hero.x - w * v.fx), camY = Math.round(hero.y - h * v.fy)
+    const camXf = hero.x - w * v.fx, camYf = hero.y - h * v.fy
+    const camX = Math.floor(camXf), camY = Math.floor(camYf)
+    frac = { x: camXf - camX, y: camYf - camY }
     const X = (x: number) => Math.round(x - camX), Y = (y: number) => Math.round(y - camY)
 
     // Background: inside the hall/tower is brick, outside is the night sky.
@@ -208,5 +211,5 @@ export function createInteriorView() {
     void lerp
   }
 
-  return { render, stopRect: () => stop, sourcePoint: (k: number) => sources[k] ?? null, heroPoint: () => heroScreen }
+  return { render, stopRect: () => stop, sourcePoint: (k: number) => sources[k] ?? null, heroPoint: () => heroScreen, subpixel: () => frac }
 }

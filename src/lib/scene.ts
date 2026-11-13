@@ -19,6 +19,12 @@ export interface Scene {
    * bay, a cargo cube, a chest, a defeated monster. Valid for the last render.
    */
   sourcePoint(k: number): Pt | null
+  /**
+   * Optional sub-pixel camera remainder (0..1 art px). The scene draws on whole
+   * art pixels; the canvas is shifted by this fraction (in whole device pixels)
+   * so a moving camera glides instead of jumping a full art pixel at a time.
+   */
+  subpixel?(): Pt
 }
 
 export type Pt = { x: number; y: number }

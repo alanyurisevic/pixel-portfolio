@@ -91,3 +91,10 @@ Owner scrolls both themes (desktop, plus phone via `bun run dev --host` with `?d
 - Quest text boxes: parchment sheet with its top edge curled back and bottom edge curled up (spiral ends), replacing the wooden rollers.
 - Checks: 50/50 tests; live autoplay run (holds at box, travels, pause holds, resume moves, wheel pauses, finishes at 4 and turns off); D2+D6+D10 14/14 both worlds; D12 39/39; D13 14/14; D14 all captions; D18 ok; no console errors.
 - Flag: Space render p95 at 1280×800 measured 3.3–4.2 ms across runs (budget 4 ms). Real-device check with `?debug` will tell if it needs trimming.
+
+## Revision 2026-11-12: Quest autoplay blur fix + pixel-art scrolls
+
+- Cause of the "blur" (measured): at autoplay speed the Quest camera moved ~1 art px per frame; at Quest's 240-art zoom that is a whole-screen 8-device-px jump almost every frame (198 of 207), with occasional skipped frames, ~460 px/s. Space doesn't show it because its background drifts at fractional parallax speeds.
+- Fix: sub-pixel camera (scenes draw on whole art pixels; `Scene.subpixel()` reports the remainder and Journey shifts the canvas by it in whole device pixels; canvas has a 1-art-px margin). Quest autoplay slowed to 0.09 stops/s (Space stays 0.13). Re-measured: an even 5–6 device px per frame, no 8 px jumps. Live check: canvas offsets move in 1-device-px steps.
+- Quest text boxes: pixel-art parchment scroll drawn in code (`themes/quest/scrollArt.ts`) used as a CSS 9-slice border-image at 3 CSS px per art pixel: mottled tan paper, ragged dark outline, rolled cylinders top and bottom with hand-drawn curl caps (reference: owner's Pinterest pin "8 bit pixel art medieval paper scroll"). Paper colour now #f1c27e; 12/12 text contrast pairs pass AA.
+- Checks: 50/50 tests; Quest 7/7 sizes, Space spot check 3/3; D12 39/39 both; no console errors.

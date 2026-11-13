@@ -17,10 +17,12 @@ export function createQuestStoryScene(): Scene {
   const inside = createInteriorView()
   let A = new Frame(1, 1), B = new Frame(1, 1), Z = new Frame(1, 1)
   let stop: Rect | null = null
+  let glide: 'world' | 'interior' | null = 'world'
 
   function render(f: Frame, t: number, dt: number, s: SceneInput) {
     if (A.w !== f.w || A.h !== f.h) { A = new Frame(f.w, f.h); B = new Frame(f.w, f.h); Z = new Frame(f.w, f.h) }
     const v = viewAt('world', SHOTS, s.pos)
+    glide = v.b ? null : v.a
     if (!v.b) {
       if (v.a === 'world') world.render(f, t, dt, s)
       else inside.render(f, t, s.pos, s.reduced)
@@ -44,6 +46,8 @@ export function createQuestStoryScene(): Scene {
   return {
     render,
     stopRect: () => stop,
+    // Glide only while one view is live; zoom transitions are already moving every pixel.
+    subpixel: () => (glide === null ? { x: 0, y: 0 } : glide === 'world' ? world.subpixel() : inside.subpixel()),
     sourcePoint: (k: number): Pt | null => (STOP_VIEW[k] === 'world' ? world.sourcePoint(k) : inside.sourcePoint(k)),
   }
 }

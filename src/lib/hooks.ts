@@ -140,7 +140,8 @@ export function usePixelCanvas(render: (f: Frame, t: number, dt: number) => void
       if (frameRef.current && vw === lastW && dpr === lastDpr && Math.abs(vh - lastH) / lastH < 0.15) return
       lastW = vw; lastH = vh; lastDpr = dpr
       const scale = pickScale(Math.max(vw, vh) * dpr, metrics.current.w ? metrics.current.scale : undefined, artLongEdge)
-      const w = Math.ceil((vw * dpr) / scale), h = Math.ceil((vh * dpr) / scale)
+      // One spare art pixel each way so a scene can glide by a fraction of a pixel (see Scene.subpixel).
+      const w = Math.ceil((vw * dpr) / scale) + 1, h = Math.ceil((vh * dpr) / scale) + 1
       el.width = w
       el.height = h
       el.style.width = `${(w * scale) / dpr}px`

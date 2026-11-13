@@ -75,7 +75,7 @@ export function autoplayStart(pos: number): AutoplayState {
  * Advance autoplay by dt seconds: travel at a steady pace, stop exactly on the
  * next text box, hold there, then carry on. Finishes after holding on the last.
  */
-export function autoplayStep(s: AutoplayState, dt: number, n = 5): AutoplayState {
+export function autoplayStep(s: AutoplayState, dt: number, n = 5, speed = AUTOPLAY.speed): AutoplayState {
   if (s.done) return s
   let { pos, hold } = s
   let t = dt
@@ -87,8 +87,8 @@ export function autoplayStep(s: AutoplayState, dt: number, n = 5): AutoplayState
       continue
     }
     const next = Math.min(n - 1, Math.floor(pos + 1e-6) + 1)
-    const need = (next - pos) / AUTOPLAY.speed
-    if (need > t) { pos += t * AUTOPLAY.speed; t = 0 }
+    const need = (next - pos) / speed
+    if (need > t) { pos += t * speed; t = 0 }
     else { pos = next; t -= need; hold = AUTOPLAY.hold }
   }
   return { pos, hold, done: false }
