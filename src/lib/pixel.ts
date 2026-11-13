@@ -152,8 +152,8 @@ export const glow = (c: Color): Color => ((c & 0x00ffffff) | (GLOW_ALPHA << 24))
  * a threshold can't make the scene flicker between two scales.
  */
 export const ART_LONG_EDGE = 320
-export function pickScale(longEdgeDevicePx: number, prev?: number): number {
-  const ideal = longEdgeDevicePx / ART_LONG_EDGE
+export function pickScale(longEdgeDevicePx: number, prev?: number, artLongEdge = ART_LONG_EDGE): number {
+  const ideal = longEdgeDevicePx / artLongEdge
   const next = Math.max(2, Math.round(ideal))
   if (prev && next !== prev && Math.abs(ideal - prev) < 0.5 + 0.08) return prev
   return next

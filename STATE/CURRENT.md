@@ -75,3 +75,11 @@ Owner scrolls both themes (desktop, plus phone via `bun run dev --host` with `?d
 - Checks: `bun run check` 46/46 tests. D2+D6+D10 at 7 sizes × 2 worlds: 14/14. D12 39/39 both. D13 transitions reverse exactly 14/14 per world. D14 every caption reachable on screen and identical to the DOM log (11 Space, 12 Quest). D15 transition-window render p95 2.2 ms (Space) / 2.7 ms (Quest), elsewhere ≤ 2 ms. D18 read mode on/persist/off. D19 reduced motion = clean hard cut (screenshots). No console errors.
 - Flags (decide-alone tier): cockpit dashboard screens sit on the right third so the yoke doesn't overlap them; cockpit planets arrive slightly lower than planned so they clear the nav on short landscape screens; the side-view ext battle and the map's chest/skeleton beats still exist but are now hidden behind Act II (kept, not deleted).
 - Open: D17 (owner reads both stories end to end). Real-device fps via `?debug` still pending from before.
+
+## Revision 2026-11-12: cockpit redesign, Quest zoom, paper scrolls
+
+- Space cockpit: windshield now runs to ~90% height; angled side consoles; control stick (with gloves, fire/thumb buttons) in the middle; overhead light strip; amber corner beacons during hazards. Left console: radar, status lights, upgrade bay (Skills comes out of it). Right console: light grid, holo-projector (Projects comes out of its cyan cone), hazard-striped warning panel (WARN / JUMP / OK). The CARGO and crosshair screens are gone.
+- Quest: rendered at 240 art pixels across (was 320), so everything is ~33% closer; portrait camera framing moved to 40% across. Text boxes are paper scrolls (parchment, wooden rollers, brass caps, styled scrollbar).
+- Engine: panel content now scrolls in `.panel__body` so themes can decorate the panel box (all five worlds re-checked).
+- Checks: 46/46 tests; D2+D6+D10 14/14 Space and 14/14 Quest; D12 39/39 both; D13 14/14 both; D14 all captions; D18 ok; hidden worlds 2 sizes each ok; no console errors. Render p95 at 1280×800: cockpit 3.3–3.8 ms (budget 4 ms, close), transitions 5 ms (budget 6 ms).
+- Flags: the D2 probe now measures where a panel docks (transform cleared) rather than mid-burst; Quest stop 4's rect is now the hoard scene (Codex, gold, dragon) instead of the whole mountain, which at the closer zoom reaches under the quest log.

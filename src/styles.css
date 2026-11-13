@@ -48,7 +48,9 @@ a { color: inherit; }
   left: max(var(--gutter), 4vw);
   width: min(520px, 44vw);
   max-height: calc(88vh - 124px);
-  overflow: auto;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
   opacity: 0; /* the panel controller reveals it; see no-canvas fallback below */
   transform-origin: center;
   will-change: transform, opacity;
@@ -92,7 +94,7 @@ a { color: inherit; }
 
 /* Short landscape (e.g. phone on its side). */
 @media (max-height: 500px) and (orientation: landscape) {
-  .panel { top: 16px; max-height: calc(100vh - 84px); overflow: auto; }
+  .panel { top: 16px; max-height: calc(100vh - 84px); }
 }
 
 /* Portrait: scene on top, panel docked at the bottom. */
@@ -213,3 +215,7 @@ a { color: inherit; }
 
 /* Space and Quest carry three-act stories: a little more room per stop. */
 [data-theme='space'], [data-theme='quest'] { --section-h: 200vh; }
+
+/* The panel body scrolls; the panel box itself stays still so themes can decorate its edges. */
+.panel__body { overflow: auto; min-height: 0; flex: 1 1 auto; }
+.read-mode .panel__body, .no-canvas .panel__body { overflow: visible; }

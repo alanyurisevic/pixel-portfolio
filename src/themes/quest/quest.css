@@ -1,8 +1,35 @@
+/* ---- Paper scrolls: parchment between two wooden rollers with brass end caps ---- */
 [data-theme='quest'] .panel {
-  border-width: 4px;
-  background-image: linear-gradient(transparent 0 0);
-  box-shadow: inset 0 0 0 3px #e3cf98, 0 0 0 3px #2a1a0c, 6px 6px 0 3px rgba(0, 0, 0, 0.45);
+  border: 0;
+  margin-top: 14px; /* room for the top roller */
+  padding: 20px 26px 18px;
+  background-color: #f1e2b8;
+  /* Stepped shading, pixel-art style: darker paper where it curls under each roller, aged side edges. */
+  background-image:
+    linear-gradient(180deg, #b89a5e 0 3px, #d4b97e 3px 6px, #e6d3a2 6px 9px, transparent 9px calc(100% - 9px), #e6d3a2 calc(100% - 9px) calc(100% - 6px), #d4b97e calc(100% - 6px) calc(100% - 3px), #b89a5e calc(100% - 3px)),
+    linear-gradient(90deg, #d9c08a 0 3px, #e8d6a8 3px 6px, transparent 6px calc(100% - 6px), #e8d6a8 calc(100% - 6px) calc(100% - 3px), #d9c08a calc(100% - 3px));
+  box-shadow: 6px 8px 0 rgba(0, 0, 0, 0.4);
 }
+[data-theme='quest'] .panel::before,
+[data-theme='quest'] .panel::after {
+  content: '';
+  position: absolute;
+  left: -14px;
+  right: -14px;
+  height: 16px;
+  pointer-events: none;
+  /* Brass caps on each end, over a round wooden dowel (stepped highlight). */
+  background:
+    linear-gradient(90deg, #6a4a10 0 2px, #e8b84a 2px 6px, #c89a1a 6px 10px, #7a5a14 10px 12px, transparent 12px calc(100% - 12px), #7a5a14 calc(100% - 12px) calc(100% - 10px), #c89a1a calc(100% - 10px) calc(100% - 6px), #e8b84a calc(100% - 6px) calc(100% - 2px), #6a4a10 calc(100% - 2px)),
+    linear-gradient(180deg, #3a2410 0 2px, #6a4424 2px 5px, #a8743e 5px 8px, #8a5a2a 8px 12px, #5a3a1e 12px 14px, #3a2410 14px);
+  box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.45);
+}
+[data-theme='quest'] .panel::before { top: -10px; }
+[data-theme='quest'] .panel::after { bottom: -10px; }
+@media (max-aspect-ratio: 10/11) {
+  [data-theme='quest'] .panel { bottom: 88px; margin-top: 0; }
+}
+.read-mode[data-theme='quest'] .panel { margin: 40px auto; }
 [data-theme='quest'] .panel h1,
 [data-theme='quest'] .panel h2 { color: #5a1f12; }
 [data-theme='quest'] .narration { font-style: italic; }
@@ -43,3 +70,4 @@
   .quest-log .nav__label { display: none; }
   .quest-log button { min-width: 36px; min-height: 36px; justify-content: center; padding: 4px; }
 }
+[data-theme='quest'] .panel__body { scrollbar-width: thin; scrollbar-color: #8a5a2a #e6d3a2; }

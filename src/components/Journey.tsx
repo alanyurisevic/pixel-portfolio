@@ -14,6 +14,8 @@ type Props = ThemeProps & {
   stopLabels: Record<SectionId, string>
   navLabel: string
   navClass: string
+  /** Art pixels across the long edge (default 320). Smaller = chunkier pixels = a closer camera. */
+  artLongEdge?: number
   overlay?: (story: MutableRefObject<{ pos: number }>, active: number) => ReactNode
 }
 
@@ -24,7 +26,7 @@ type Props = ThemeProps & {
  */
 const readMode = () => document.documentElement.classList.contains('read-mode')
 
-export function Journey({ createScene, script, narration, stopLabels, navLabel, navClass, overlay, initialPos, onPosChange }: Props) {
+export function Journey({ createScene, script, narration, stopLabels, navLabel, navClass, overlay, initialPos, onPosChange, artLongEdge }: Props) {
   const scene = useMemo(createScene, [createScene])
   const firstFactory = useRef(createScene)
   if (import.meta.env.DEV && firstFactory.current !== createScene) {
@@ -89,7 +91,7 @@ export function Journey({ createScene, script, narration, stopLabels, navLabel, 
     input.current.reduced = reduced.current
     scene.render(f, t, dt, input.current)
     placePanels(story.current.pos)
-  })
+  }, artLongEdge)
 
   // Docked centres: panels are position: fixed, so these only change on resize or content size changes.
   useEffect(() => {
@@ -102,8 +104,9 @@ export function Journey({ createScene, script, narration, stopLabels, navLabel, 
         docks.current[k] = { x: r.left + r.width / 2, y: r.top + r.height / 2 }
         p.style.transform = prev
         // Panels that scroll internally become focusable, labelled regions.
-        if (p.scrollHeight > p.clientHeight + 1) p.tabIndex = 0
-        else p.removeAttribute('tabindex')
+        const b = p.firstElementChild as HTMLElement | null // .panel__body scrolls; the panel itself carries decorations
+        if (b && b.scrollHeight > b.clientHeight + 1) b.tabIndex = 0
+        else b?.removeAttribute('tabindex')
       })
       applied.current = []
     }
@@ -199,7 +202,7 @@ export function Journey({ createScene, script, narration, stopLabels, navLabel, 
               // Keyboard / screen-reader users never land on an invisible panel: focusing into one travels to its stop.
               onFocus={(e) => { if (!readMode() && e.currentTarget.dataset.phase !== 'docked') goTo(k) }}
             >
-              <SectionContent id={id} headingId={`${id}-title`} narration={lineFor(id, k)} />
+              <div className="panel__body"><SectionContent id={id} headingId={`${id}-title`} narration={lineFor(id, k)} /></div>
             </div>
             {script && (
               // The story between this stop and the next, in order, for screen readers (same lines as the captions).

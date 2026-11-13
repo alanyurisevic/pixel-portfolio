@@ -57,21 +57,51 @@ const DRONE_T = { appear: 2.45, lock: 2.55, boom: 2.68, gone: 2.78 }
 const ENEMY_FIRE = [2.6, 2.64]
 const MY_FIRE = [2.59, 2.63, 2.66]
 
-type Layout = { portrait: boolean; cx: number; cy: number; fov: number; winTop: number; winBot: number; dashTop: number; dashBot: number; screens: Rect[] }
+/**
+ * Cockpit layout: a big windshield that runs almost to the bottom, angled side
+ * consoles (left and right), a thin lip across the bottom with the control
+ * stick in the middle. `winBot` is the lip's top edge (used for scaling).
+ */
+type Layout = {
+  portrait: boolean; cx: number; cy: number; fov: number; winTop: number; winBot: number; bottom: number
+  consoleW: number; consoleTopOuter: number; consoleTopInner: number
+  holo: Pt; bay: Rect; warn: Rect; leds: Rect; radar: Pt & { r: number }; stick: Pt; laserL: Pt; laserR: Pt
+}
 
 function layoutFor(w: number, h: number): Layout {
   if (h > w * 1.1) {
-    // Portrait: the panel covers the lower half, so the dashboard band sits just above it.
-    const dashTop = Math.round(h * 0.31), dashBot = Math.round(h * 0.45)
-    const sw = Math.floor((w - 16) / 3)
-    const screens = [0, 1, 2].map((i) => ({ x: 6 + i * (sw + 2), y: dashTop + 5, w: sw - 2, h: dashBot - dashTop - 9 }))
-    return { portrait: true, cx: w * 0.5, cy: h * 0.18, fov: w * 0.55, winTop: Math.round(h * 0.08), winBot: dashTop, dashTop, dashBot, screens }
+    // Portrait: the panel covers the lower half, so the cockpit is framed in the top ~46%.
+    const bottom = Math.round(h * 0.46), winBot = Math.round(h * 0.42)
+    const cw = Math.round(w * 0.22), outer = Math.round(h * 0.25), inner = Math.round(h * 0.34)
+    return {
+      portrait: true, cx: w * 0.5, cy: h * 0.18, fov: w * 0.55, winTop: Math.round(h * 0.08), winBot, bottom,
+      consoleW: cw, consoleTopOuter: outer, consoleTopInner: inner,
+      holo: { x: Math.round(w - cw * 0.45), y: Math.round(h * 0.37) },
+      bay: { x: Math.round(cw * 0.2), y: Math.round(h * 0.37), w: Math.round(cw * 0.6), h: 6 },
+      warn: { x: Math.round(w - cw + 3), y: Math.round(h * 0.405), w: cw - 6, h: Math.max(8, Math.round(h * 0.04)) },
+      leds: { x: Math.round(w - cw + 4), y: Math.round(h * 0.3), w: cw - 8, h: 6 },
+      radar: { x: Math.round(cw * 0.45), y: Math.round(h * 0.31), r: Math.max(4, Math.round(cw * 0.25)) },
+      stick: { x: Math.round(w * 0.5), y: winBot },
+      laserL: { x: cw, y: inner }, laserR: { x: w - cw, y: inner },
+    }
   }
-  const dashTop = Math.round(h * 0.68), dashBot = h
-  const sx0 = Math.round(w * 0.68), sw = Math.floor((w * 0.3) / 3)
-  const screens = [0, 1, 2].map((i) => ({ x: sx0 + i * (sw + 2), y: dashTop + 6, w: sw - 2, h: Math.round((dashBot - dashTop) * 0.55) }))
-  return { portrait: false, cx: w * 0.64, cy: h * 0.36, fov: h * 0.9, winTop: 0, winBot: dashTop, dashTop, dashBot, screens }
+  const bottom = h, winBot = Math.round(h * 0.9)
+  const cw = Math.round(w * 0.17), outer = Math.round(h * 0.52), inner = Math.round(h * 0.74)
+  return {
+    portrait: false, cx: w * 0.62, cy: h * 0.4, fov: h * 0.9, winTop: 0, winBot, bottom,
+    consoleW: cw, consoleTopOuter: outer, consoleTopInner: inner,
+    holo: { x: Math.round(w * 0.915), y: Math.round(h * 0.8) },
+    bay: { x: Math.round(w * 0.03), y: Math.round(h * 0.885), w: Math.round(w * 0.1), h: 7 },
+    warn: { x: Math.round(w * 0.86), y: Math.round(h * 0.865), w: Math.round(w * 0.12), h: Math.round(h * 0.1) },
+    leds: { x: Math.round(w * 0.875), y: Math.round(h * 0.71), w: Math.round(w * 0.1), h: 8 },
+    radar: { x: Math.round(w * 0.06), y: Math.round(h * 0.76), r: Math.round(h * 0.06) },
+    stick: { x: Math.round(w * 0.62), y: winBot },
+    laserL: { x: cw, y: inner }, laserR: { x: w - cw, y: inner },
+  }
 }
+
+/** Colours used by the console lights. */
+const LIGHTS = [rgb('#ff4a6a'), rgb('#ffd23f'), rgb('#5aff9a'), rgb('#3fd2ff'), rgb('#8a7aff'), rgb('#ff8ad8')]
 
 export function createCockpitView() {
   const planetCache = new Map<number, Frame>()
@@ -96,7 +126,7 @@ export function createCockpitView() {
     const rot = (x: number, y: number): [number, number] => { const dx = x - L.cx, dy = y - L.cy; return [L.cx + dx * cr - dy * sr, L.cy + dx * sr + dy * cr] }
 
     // Deep space.
-    for (let y = 0; y < h; y++) { const row = y * w, c = y < L.cy ? C.space : C.spaceHi; for (let x = 0; x < w; x++) f.data[row + x] = (y - L.cy) / h > dither(x, y) * 0.6 ? C.spaceHi : c }
+    for (let y = 0; y < h; y++) { const row = y * w, g = (y / h) ** 1.5 * 0.8; for (let x = 0; x < w; x++) f.data[row + x] = g > dither(x, y) ? C.spaceHi : C.space }
 
     // Perspective starfield: streaks stretch with speed (hyperspace), dots when cruising or under reduced motion.
     const travel = travelAt(pos)
@@ -164,7 +194,7 @@ export function createCockpitView() {
       } else drawBoomCapped(f, x, y, span(DRONE_T.boom, DRONE_T.gone, pos), winH, reduced)
     }
     // Salvage: a glowing module drifts in after the explosion and is taken aboard.
-    const salvageTo = L.screens[2]
+    const salvageTo = { x: L.bay.x, y: L.bay.y, w: L.bay.w, h: L.bay.h } // the salvage docks in the upgrade bay
     if (pos > 2.74 && pos < 2.86) {
       const q = smooth(2.74, 2.86, pos)
       const sx = lerp(L.cx, salvageTo.x + salvageTo.w / 2, q), sy = lerp(L.cy, salvageTo.y + 2, q)
@@ -173,58 +203,107 @@ export function createCockpitView() {
       f.set(sx, sy, rgb('#ffffff'))
     }
 
-    // ---- Canopy frame ----
-    const fr = (x0: number, y0: number, x1: number, y1: number, thick: number) => {
-      const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0
+    // Hazards drive the alarms: hyperspace jump, asteroid storm, the drone.
+    const jump = pos > 1.4 && pos < 1.58
+    const hazard = (pos > 1.6 && pos < 1.84) || (pos > DRONE_T.appear && pos < DRONE_T.boom + 0.02)
+    const blink = (rate: number, phase = 0) => reduced || Math.floor(t * rate + phase) % 2 === 0
+    const led = (i: number, j: number) => (reduced ? (i + j) % 3 !== 0 : hash(i, j + Math.floor(time * 2.5 + i * 0.37), 11) > 0.35)
+
+    // ---- Canopy frame: top bar with an overhead light strip, two struts down to the consoles ----
+    const topH = Math.max(4, Math.round(h * 0.035)) + L.winTop
+    f.rect(0, 0, w, topH, C.frame)
+    f.rect(0, topH - 1, w, 1, C.frameHi)
+    for (let i = 0, x = 8; x < w - 6; i++, x += 7) f.set(x, Math.round(topH / 2), led(i, 99) ? LIGHTS[i % LIGHTS.length] : C.dashDark)
+    const strut = (x0: number, y0: number, x1: number, y1: number, thick: number) => {
+      const n = Math.max(1, Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0)
       for (let i = 0; i <= n; i++) { const x = lerp(x0, x1, i / n), y = lerp(y0, y1, i / n); f.rect(x - thick / 2, y, thick, 1, C.frame); f.set(x - thick / 2, y, C.frameHi) }
     }
-    f.rect(0, 0, w, Math.max(3, Math.round(h * 0.03)) + L.winTop, C.frame)
-    f.rect(0, Math.max(3, Math.round(h * 0.03)) + L.winTop - 1, w, 1, C.frameHi)
-    fr(w * 0.03, L.winTop, w * (L.portrait ? 0.1 : 0.2), L.dashTop, L.portrait ? 3 : 6)
-    fr(w * 0.97, L.winTop, w * (L.portrait ? 0.9 : 0.86), L.dashTop, L.portrait ? 3 : 6)
-    for (let x = 6; x < w; x += 18) f.set(x, 1 + L.winTop, C.rivet)
-
-    // ---- Dashboard ----
-    f.rect(0, L.dashTop, w, L.dashBot - L.dashTop, C.dash)
-    f.rect(0, L.dashTop, w, 1, C.dashHi)
-    if (L.portrait) f.rect(0, L.dashBot, w, h - L.dashBot, C.dashDark)
-    const [radar, manifest, target] = L.screens
-    // Radar: a sweep and blips.
-    screen(f, radar)
-    const rcx = radar.x + radar.w / 2, rcy = radar.y + radar.h / 2, rr = Math.min(radar.w, radar.h) / 2 - 2
-    for (let a = 0; a < 40; a++) f.set(rcx + Math.cos((a / 40) * 6.283) * rr, rcy + Math.sin((a / 40) * 6.283) * rr, C.greenDim)
-    const sweep = pos * 30 + time * 2
-    for (let i = 0; i < rr; i++) f.set(rcx + Math.cos(sweep) * i, rcy + Math.sin(sweep) * i, C.green)
-    for (let i = 0; i < 4; i++) { const a = hash(i, Math.floor(pos * 8), 3) * 6.283, d = hash(i, 9, 3) * rr; f.set(rcx + Math.cos(a) * d, rcy + Math.sin(a) * d, i === 0 && pos > 2.45 && pos < 2.7 ? C.red : C.green) }
-    // Manifest: lights up while Projects is on screen.
-    screen(f, manifest)
-    const manOn = pos > 1.86 && pos < 2.6
-    pixelText(f, 'cargo', manifest.x + 3, manifest.y + 3, manOn ? C.cyan : C.cyanDim)
-    for (let i = 0; i < 4 && manifest.y + 11 + i * 5 < manifest.y + manifest.h - 2; i++) f.rect(manifest.x + 3, manifest.y + 11 + i * 5, Math.round((manifest.w - 6) * (0.5 + hash(i, 2, 5) * 0.5)), 2, manOn ? C.cyan : C.cyanDim)
-    // Targeting computer: crosshair, LOCK, then the upgrade bars filling after the salvage.
-    screen(f, target)
-    const tcx = target.x + target.w / 2, tcy = target.y + target.h / 2
-    f.rect(tcx - 4, tcy, 9, 1, C.amber); f.rect(tcx, tcy - 4, 1, 9, C.amber)
-    if (pos > DRONE_T.lock && pos < DRONE_T.boom && (reduced || Math.floor(t * 4) % 2 === 0)) pixelText(f, 'lock', target.x + 3, target.y + 3, C.red)
-    const up = span(2.82, 2.98, pos)
-    if (up > 0) for (let i = 0; i < 3; i++) f.rect(target.x + 3, target.y + target.h - 4 - i * 3, Math.round((target.w - 6) * Math.min(1, up * 3 - i)), 2, C.green)
-    // Gauges and status lights.
-    if (!L.portrait) {
-      const g = Math.min(1, speed / 25)
-      f.rect(Math.round(w * 0.52), L.dashBot - 8, Math.round(w * 0.44), 3, C.dashDark)
-      f.rect(Math.round(w * 0.52), L.dashBot - 8, Math.round(w * 0.44 * g), 3, g > 0.5 ? C.amber : C.green)
-      for (let i = 0; i < 6; i++) f.set(Math.round(w * 0.52) + i * 4, L.dashBot - 3, (reduced ? i % 2 : hash(i, Math.floor(time * 3), 1) > 0.5) ? C.green : C.greenDim)
-      // The pilot's gloves on the yoke, tilting with the roll.
-      const yx = Math.round(w * 0.57 - 10 + roll * 30), yy = L.dashTop + Math.round((L.dashBot - L.dashTop) * 0.45)
-      f.rect(yx, yy, 20, 3, C.yoke); f.rect(yx + 9, yy + 3, 2, h - yy - 3, C.yoke)
-      drawSprite(f, GLOVE, GLOVE_PAL, yx - 3, yy - 2); drawSprite(f, GLOVE, GLOVE_PAL, yx + 18, yy - 2, true)
+    const st = L.portrait ? 3 : 5
+    strut(w * 0.04, topH, L.consoleW, L.consoleTopInner, st)
+    strut(w * 0.96, topH, w - L.consoleW, L.consoleTopInner, st)
+    // Amber warning beacons at the top corners, spinning during hazards.
+    for (const bx of [Math.round(w * 0.06), Math.round(w * 0.94)]) {
+      const on = (hazard || jump) && blink(6, bx)
+      f.rect(bx - 2, topH, 5, 3, C.frameHi)
+      f.rect(bx - 1, topH + 1, 3, 2, on ? C.amber : C.dashDark)
+      if (on && !reduced) for (let i = 1; i < 6; i++) if (dither(bx + i, topH + 2) < 0.5) f.set(bx + (Math.floor(t * 6) % 2 ? i : -i), topH + 2 + (i >> 1), mix(C.space, C.amber, 0.5))
     }
 
-    sources[2] = { x: manifest.x + manifest.w / 2, y: manifest.y + manifest.h / 2 }
-    sources[3] = { x: target.x + target.w / 2, y: target.y + target.h / 2 }
-    // Stop rects fall back to the source screen if the planet isn't on screen.
+    // ---- Side consoles: angled tops, panel seams, edge highlight ----
+    const consoleShape = (left: boolean) => {
+      for (let x = 0; x < L.consoleW; x++) {
+        const px = left ? x : w - 1 - x
+        const top = Math.round(lerp(L.consoleTopOuter, L.consoleTopInner, x / Math.max(1, L.consoleW - 1)))
+        for (let y = top; y < L.bottom; y++) f.set(px, y, (y - top) % 14 === 0 && y > top ? C.dashDark : y === top ? C.frameHi : C.dash)
+        if (x === L.consoleW - 1) for (let y = top; y < L.bottom; y++) f.set(px, y, C.dashHi)
+      }
+    }
+    consoleShape(true); consoleShape(false)
+    // Bottom lip between the consoles.
+    f.rect(L.consoleW, L.winBot, w - L.consoleW * 2, L.bottom - L.winBot, C.dash)
+    f.rect(L.consoleW, L.winBot, w - L.consoleW * 2, 1, C.dashHi)
+    for (let i = 0, x = L.consoleW + 6; x < w - L.consoleW - 6; i++, x += 5) if (x < L.stick.x - 8 || x > L.stick.x + 8) f.set(x, L.winBot + 3, led(i, 7) ? LIGHTS[(i * 2) % LIGHTS.length] : C.dashDark)
+    if (L.portrait) f.rect(0, L.bottom, w, h - L.bottom, C.dashDark)
+
+    // ---- Left console: radar, a column of status lights, the upgrade bay ----
+    {
+      const { x: rx, y: ry, r: rr } = L.radar
+      for (let yy = -rr; yy <= rr; yy++) for (let xx = -rr; xx <= rr; xx++) if (xx * xx + yy * yy <= rr * rr) f.set(rx + xx, ry + yy, C.screen)
+      for (let a = 0; a < 32; a++) f.set(rx + Math.cos((a / 32) * 6.283) * rr, ry + Math.sin((a / 32) * 6.283) * rr, C.greenDim)
+      const sweep = pos * 30 + time * 2
+      for (let i = 0; i < rr; i++) f.set(rx + Math.cos(sweep) * i, ry + Math.sin(sweep) * i, C.green)
+      if (hazard) f.set(rx + Math.round(rr * 0.4), ry - Math.round(rr * 0.3), blink(5) ? C.red : C.greenDim)
+      for (let i = 0; i < 4; i++) f.rect(L.radar.x + rr + 3, L.radar.y - rr + i * 3, 2, 2, led(i, 3) ? LIGHTS[i] : C.dashDark)
+      // Upgrade bay: empty slot until the salvage docks in it, then the bars fill (Skills comes out of here).
+      const b = L.bay, up = span(2.82, 2.98, pos)
+      f.rect(b.x - 1, b.y - 1, b.w + 2, b.h + 2, C.screenEdge); f.rect(b.x, b.y, b.w, b.h, C.screen)
+      if (up > 0) { f.rect(b.x + 1, b.y + 1, Math.round((b.w - 2) * up), b.h - 2, up >= 1 ? C.green : C.cyan); if (up >= 1 && blink(3)) f.rect(b.x + b.w + 2, b.y + 1, 2, 2, C.green) }
+    }
+
+    // ---- Right console: light grid, holo-projector, warning panel ----
+    {
+      const g = L.leds
+      for (let j = 0; j < 2; j++) for (let i = 0; i * 4 < g.w; i++) f.rect(g.x + i * 4, g.y + j * 4, 2, 2, led(i, j) ? LIGHTS[(i + j * 3) % LIGHTS.length] : C.dashDark)
+      // Holo-projector: a disc that throws a dithered cone and a slowly turning cube while Projects is out.
+      const hp = L.holo, holoOn = pos > 1.84 && pos < 2.6
+      f.rect(hp.x - 4, hp.y, 9, 2, C.frameHi); f.rect(hp.x - 2, hp.y - 1, 5, 1, holoOn ? C.cyan : C.cyanDim)
+      if (holoOn) {
+        const ch = L.portrait ? 10 : 16
+        for (let y = 1; y <= ch; y++) { const half = Math.round((y / ch) * (L.portrait ? 5 : 8)); for (let x = -half; x <= half; x++) if (dither(hp.x + x, hp.y - y) < 0.35) f.set(hp.x + x, hp.y - 1 - y, C.cyan) }
+        const a = pos * 12 + time, s2 = L.portrait ? 2 : 3
+        for (let i = 0; i < 4; i++) { const ang = a + (i * Math.PI) / 2; f.set(hp.x + Math.round(Math.cos(ang) * s2), hp.y - ch - 2 + Math.round(Math.sin(ang) * s2 * 0.5), rgb('#c8f4ff')) }
+      }
+      // Warning panel: hazard-striped frame; WARN blinks red in danger, JUMP during hyperspace, OK otherwise.
+      const wr = L.warn
+      for (let y = wr.y; y < wr.y + wr.h; y++) for (let x = wr.x; x < wr.x + wr.w; x++) {
+        const edge = x < wr.x + 2 || x >= wr.x + wr.w - 2 || y < wr.y + 2 || y >= wr.y + wr.h - 2
+        f.set(x, y, edge ? (((x + y) >> 1) % 2 ? C.amber : rgb('#1a1a1a')) : rgb('#0a0a0e'))
+      }
+      const label = hazard ? 'warn' : jump ? 'jump' : 'ok'
+      const lc = hazard ? (blink(4) ? C.red : rgb('#5a1a24')) : jump ? C.amber : C.green
+      if (wr.h >= 9) pixelText(f, label, wr.x + 4, wr.y + Math.round((wr.h - 5) / 2), lc)
+      else f.rect(wr.x + 3, wr.y + 3, wr.w - 6, wr.h - 6, lc)
+    }
+
+    // ---- The control stick, in the middle, tilting with the roll ----
+    {
+      const sx = L.stick.x, base = L.portrait ? L.bottom : L.bottom
+      const len = Math.round((L.bottom - L.winBot) * (L.portrait ? 1.4 : 2.6))
+      const tx = sx + Math.round(roll * 40)
+      f.rect(sx - 6, base - 3, 13, 3, C.frame); f.rect(sx - 4, base - 5, 9, 2, C.frameHi)
+      const n = len
+      for (let i = 0; i < n; i++) { const x = Math.round(lerp(sx, tx, i / n)); f.rect(x - 2, base - 5 - i, 5, 1, C.yoke); f.set(x - 2, base - 5 - i, C.frameHi) }
+      const gy = base - 5 - n
+      f.rect(tx - 4, gy - 9, 9, 10, C.yoke); f.rect(tx - 3, gy - 9, 7, 1, C.frameHi); f.rect(tx - 4, gy - 3, 9, 1, C.frame)
+      f.rect(tx + 1, gy - 11, 3, 2, (hazard || jump) && blink(4) ? C.red : rgb("#a83a4a")); f.rect(tx - 3, gy - 11, 2, 2, C.amber) // fire + thumb buttons
+      drawSprite(f, GLOVE, GLOVE_PAL, tx - 6, gy - 6); drawSprite(f, GLOVE, GLOVE_PAL, tx + 3, gy - 6, true)
+    }
+
+    sources[2] = { x: L.holo.x, y: L.holo.y - 10 }
+    sources[3] = { x: L.bay.x + L.bay.w / 2, y: L.bay.y }
+    // Stop rects fall back to the source device if the planet isn't on screen.
     const k = Math.round(pos)
-    if (!stop && (k === 2 || k === 3)) stop = k === 2 ? manifest : target
+    if (!stop && (k === 2 || k === 3)) stop = k === 2 ? { x: L.holo.x - 8, y: L.holo.y - 18, w: 16, h: 20 } : L.bay
   }
 
   return { render, stopRect: () => stop, sourcePoint: (k: number) => sources[k] ?? null }
@@ -232,12 +311,6 @@ export function createCockpitView() {
 
 const GLOVE: Sprite = ['.gg.', 'gggg', 'gGgg', '.gg.']
 const GLOVE_PAL = { g: rgb('#e8e4d4'), G: rgb('#a8a49a') }
-
-function screen(f: Frame, r: Rect) {
-  f.rect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, C.screenEdge)
-  f.rect(r.x, r.y, r.w, r.h, C.screen)
-  for (let y = r.y; y < r.y + r.h; y += 2) for (let x = r.x; x < r.x + r.w; x++) if (dither(x, y) > 0.9) f.set(x, y, mix(C.screen, C.cyanDim, 0.4))
-}
 
 function brackets(f: Frame, x: number, y: number, r: number, c: Color) {
   const s = Math.max(3, Math.round(r * 0.35))
@@ -248,10 +321,10 @@ function brackets(f: Frame, x: number, y: number, r: number, c: Color) {
   }
 }
 
-/** Twin lasers from the canopy's lower corners, converging on (x, y). */
+/** Twin lasers from the inner tops of the side consoles, converging on (x, y). */
 function laserPair(f: Frame, L: Layout, x: number, y: number) {
-  for (const sx of [L.cx - L.fov * 0.45, L.cx + L.fov * 0.45]) {
-    const x0 = sx, y0 = L.winBot - 2
+  for (const o of [L.laserL, L.laserR]) {
+    const x0 = o.x, y0 = o.y
     const n = Math.max(Math.abs(x - x0), Math.abs(y - y0)) | 0
     for (let i = 0; i < n; i++) f.set(lerp(x0, x, i / n), lerp(y0, y, i / n), i % 3 === 0 ? rgb('#ffffff') : C.laser)
   }

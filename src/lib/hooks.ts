@@ -92,7 +92,7 @@ const PROBES = import.meta.env.DEV || DEBUG
  * covers a whole number of DEVICE pixels, and calls `render` every animation
  * frame. Pauses while the tab is hidden and restarts after a bfcache restore.
  */
-export function usePixelCanvas(render: (f: Frame, t: number, dt: number) => void) {
+export function usePixelCanvas(render: (f: Frame, t: number, dt: number) => void, artLongEdge?: number) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const frameRef = useRef<Frame | null>(null)
   const metrics = useRef<CanvasMetrics>({ scale: 2, dpr: 1, w: 0, h: 0, ok: true })
@@ -139,7 +139,7 @@ export function usePixelCanvas(render: (f: Frame, t: number, dt: number) => void
       // iOS toolbar: ignore height-only changes under 15%.
       if (frameRef.current && vw === lastW && dpr === lastDpr && Math.abs(vh - lastH) / lastH < 0.15) return
       lastW = vw; lastH = vh; lastDpr = dpr
-      const scale = pickScale(Math.max(vw, vh) * dpr, metrics.current.w ? metrics.current.scale : undefined)
+      const scale = pickScale(Math.max(vw, vh) * dpr, metrics.current.w ? metrics.current.scale : undefined, artLongEdge)
       const w = Math.ceil((vw * dpr) / scale), h = Math.ceil((vh * dpr) / scale)
       el.width = w
       el.height = h

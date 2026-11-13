@@ -382,7 +382,7 @@ export function drawChest(f: Frame, x: number, y: number, open: number, glowP: n
 // ======================= Scene =======================
 type View = { portrait: boolean; heroFx: number; heroFy: number }
 // Hero sits low on screen so tall landmarks above the trail have room.
-const viewFor = (w: number, h: number): View => (h > w * 1.1 ? { portrait: true, heroFx: 0.5, heroFy: 0.33 } : { portrait: false, heroFx: 0.6, heroFy: 0.68 })
+const viewFor = (w: number, h: number): View => (h > w * 1.1 ? { portrait: true, heroFx: 0.4, heroFy: 0.33 } : { portrait: false, heroFx: 0.6, heroFy: 0.68 })
 
 /** World point on the trail where the hero holds during a segment's event. */
 function holdPoint(seg: number) {
@@ -583,7 +583,9 @@ export function createQuestScene(): Scene & { heroPoint(): Pt } {
 
     const k = Math.max(0, Math.min(STOP_COUNT - 1, Math.round(pos)))
     const sp = world.spots[k]
-    stop = { x: sp.x - camX, y: sp.y - camY, w: sp.w, h: sp.h }
+    // Stop 4 is the hoard scene (Codex, gold, the bowing dragon); the mountain behind it is backdrop.
+    const end = trailAt(1)
+    stop = k === 4 ? { x: end.x + 8 - camX, y: end.y - 16 - camY, w: 36, h: 16 } : { x: sp.x - camX, y: sp.y - camY, w: sp.w, h: sp.h }
   }
 
   return { render, stopRect: () => stop, sourcePoint: (k) => sources[k] ?? null, heroPoint: () => heroScreen }
