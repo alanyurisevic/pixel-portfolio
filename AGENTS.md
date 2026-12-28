@@ -4,7 +4,7 @@ Authoritative conventions for any AI agent working here. Read `STATE/CURRENT.md`
 
 ## 1. What This Project Is
 
-A personal portfolio for a front-end developer: React 18 + Vite 5 + TypeScript, pixel art drawn entirely in code on a low-res canvas, and scroll-driven navigation where a character travels between five stops (Home, About, Projects, Skills, Contact). Two prototype themes (Space, Quest) sit behind a one-click switcher until the owner picks a winner. Then the switcher is retired: the winner becomes the portfolio at `/`, and the other theme stays as its own showcase page at `/worlds/<name>/`. Neither theme is ever deleted.
+A personal portfolio for a front-end developer: React 18 + Vite 6 + TypeScript, pixel art drawn entirely in code on a low-res canvas, and scroll-driven navigation where a character travels between five stops (Home, About, Projects, Skills, Contact). Two prototype themes (Space, Quest) sit behind a one-click switcher until the owner picks a winner. Then the switcher is retired: the winner becomes the portfolio at `/`, and the other theme stays as its own showcase page at `/worlds/<name>/`. Neither theme is ever deleted.
 
 ## 2. Non-Negotiable Invariants
 

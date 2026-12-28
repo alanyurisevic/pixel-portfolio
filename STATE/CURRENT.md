@@ -22,6 +22,8 @@ Steps 1–4 and 4b (interactive beats) are built and verified. Both prototypes r
 
 ## Flagged (went with the default; review in a batch)
 
+- **Vite 5.4 → 6.4.6, Vitest 2.1 → 4.1.12, plugin-react 4.3 → 4.7** for known security flaws; Vite 5 has no fixed release. This moves off "Vite 5.4" in the plan's decision 1. 2026-12-28
+- **Security headers added in `vercel.json`** (content security policy, no framing, nosniff, referrer and permissions policies). Google Fonts is the only outside source allowed; anything else needs a CSP change there. 2026-12-28
 - **Step 4b decisions I made (decide-alone / flag tier):** panels stay docked until +0.55 of a stop, then clear the stage for the next beat; the Skills panel in Space comes out of the cargo cube (the ship still docks at Glacia); the dragon fight ends with the dragon fleeing (not killed); Atlas → Glacia is the only battle, Ember → Atlas is a plain cruise. → alternatives: shorter docked time, a second battle, a defeated dragon.
 - **Render spikes:** Space has occasional ~10 ms single frames when a planet re-renders its spin (p95 stays 2.4–3.9 ms). → default: accepted; alternative: re-render spin in slices.
 

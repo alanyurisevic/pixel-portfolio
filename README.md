@@ -30,7 +30,7 @@ The plan is to pick one as the portfolio at `/` and keep the other as its own sh
 
 ## Tech
 
-React 18 · TypeScript · Vite 5 · Vitest · Bun · fonts: Press Start 2P and VT323.
+React 18 · TypeScript · Vite 6 · Vitest · Bun · fonts: Press Start 2P and VT323.
 
 ## Run it
 
